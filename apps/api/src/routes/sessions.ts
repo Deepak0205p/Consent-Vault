@@ -287,6 +287,23 @@ sessionsRouter.post('/sessions/:id/revoke', async (c) => {
     payload: { revokedAt: now },
   });
 
+  // Notify SQLite-backed Durable Object AFTER D1 commit (DB-first revoke)
+  try {
+    const doId = c.env.SESSION_ROOM.idFromName(`session:${sessionId}`);
+    const stub = c.env.SESSION_ROOM.get(doId);
+    await stub.fetch('https://session-room.internal/broadcast', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'REVOKE_NOW',
+        sessionId,
+        revokedAt: now,
+      }),
+    });
+  } catch {
+    // D1 is source of truth; subsequent HTTP fetches still return 403
+  }
+
   return c.json({
     sessionId,
     revoked: true,

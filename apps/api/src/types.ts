@@ -1,5 +1,6 @@
 export interface Env {
   DB: D1Database;
+  SESSION_ROOM: DurableObjectNamespace;
 }
 
 export type PurposeType = 'internship' | 'pg_room' | 'hackathon' | 'custom';
