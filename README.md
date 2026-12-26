@@ -24,7 +24,7 @@
 
 ---
 
-## 2. Our Solution (5-Step Revocable Proof Session)
+## 2. Our Solution
 
 1. **Add & Sign** — Add a fictional demo document as Tier 1 (self-uploaded) or Tier 2 (demo-issuer signed).
 2. **Pick Purpose & Limits** — Select the verification purpose, expiry time, and maximum view cap.
@@ -47,7 +47,7 @@
 
 ---
 
-## 4. Tech Stack (Cloudflare Free Tier — ₹0)
+## 4. Tech Stack 
 
 - **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS on Cloudflare Workers (`@opennextjs/cloudflare` / `vinext`), mobile-first `390px` verifier view, client-side `qrcode`
 - **Backend API:** TypeScript + `Hono` on Cloudflare Workers
@@ -59,7 +59,7 @@
 
 ---
 
-## 5. Demo Safety & Known Limitations (Rule 24)
+## 5. Demo Safety & Known Limitations
 
 - **Fictional demo identity only:** Uses `Aarav Verma (SOIT, RGPV Bhopal)`. Zero real Aadhaar/PAN numbers or personal IDs are used or stored.
 - **No physical camera/OS screenshot blocking:** Browser-based apps cannot block phone cameras or OS screenshots. Dynamic watermarks and privacy curtains provide deterrence and traceability, not 100% prevention.
@@ -69,7 +69,7 @@
 
 ---
 
-## 6. AI Tools Disclosure (Rules 11–12)
+## 6. AI Tools Disclosure 
 
 - AI coding and research assistants are used during development (the exact list of tools will be finalised and recorded here before submission freeze).
 - Optional `gemini-3.5-flash-lite` pre-fill is used **only** on fictional demo documents, and always requires owner confirmation before signing or sharing. An instant manual fallback is available.
