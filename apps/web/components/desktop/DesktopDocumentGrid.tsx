@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   BadgeCheck,
+  Camera,
   Download,
   Eye,
   File,
@@ -30,6 +31,7 @@ interface DesktopDocumentGridProps {
   onClearFilters: () => void;
   onOpenViewer: (doc: VaultDocument) => void;
   onOpenUpload: () => void;
+  onOpenScan: () => void;
   onDelete: (docId: string) => void;
 }
 
@@ -53,6 +55,7 @@ export function DesktopDocumentGrid({
   onClearFilters,
   onOpenViewer,
   onOpenUpload,
+  onOpenScan,
   onDelete,
 }: DesktopDocumentGridProps) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -136,13 +139,25 @@ export function DesktopDocumentGrid({
           <p className="mt-3 text-sm font-medium text-[#0F172A]">
             {hasActiveFilters ? "No documents found" : "No documents uploaded yet"}
           </p>
-          <button
-            type="button"
-            onClick={hasActiveFilters ? onClearFilters : onOpenUpload}
-            className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
-          >
-            {hasActiveFilters ? "Clear filters" : "Upload Document"}
-          </button>
+          <div className="mt-4 flex items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={hasActiveFilters ? onClearFilters : onOpenUpload}
+              className="inline-flex h-9 items-center rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+            >
+              {hasActiveFilters ? "Clear filters" : "Upload Document"}
+            </button>
+            {!hasActiveFilters && (
+              <button
+                type="button"
+                onClick={onOpenScan}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] px-4 text-xs font-medium text-[#0F766E] transition-colors hover:bg-[#CCFBF1]"
+              >
+                <Camera className="h-3.5 w-3.5" />
+                Scan Document
+              </button>
+            )}
+          </div>
         </div>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">

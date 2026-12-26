@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Camera,
   ChevronRight,
   File,
   FileCode2,
@@ -19,6 +20,7 @@ interface MobileDocumentListProps {
   onClearFilters: () => void;
   onOpenViewer: (doc: VaultDocument) => void;
   onOpenUpload: () => void;
+  onOpenScan: () => void;
 }
 
 const FORMAT_CHIPS: { value: "all" | DocFormat; label: string }[] = [
@@ -38,6 +40,7 @@ export function MobileDocumentList({
   onClearFilters,
   onOpenViewer,
   onOpenUpload,
+  onOpenScan,
 }: MobileDocumentListProps) {
   return (
     <div className="space-y-4">
@@ -67,13 +70,25 @@ export function MobileDocumentList({
           <p className="mt-2 text-sm font-medium text-[#0F172A]">
             {hasActiveFilters ? "No documents found" : "No documents uploaded yet"}
           </p>
-          <button
-            type="button"
-            onClick={hasActiveFilters ? onClearFilters : onOpenUpload}
-            className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[#2563EB] px-4 text-sm font-medium text-white"
-          >
-            {hasActiveFilters ? "Clear filters" : "Upload Document"}
-          </button>
+          <div className="mt-4 flex items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={hasActiveFilters ? onClearFilters : onOpenUpload}
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[#2563EB] px-4 text-sm font-medium text-white"
+            >
+              {hasActiveFilters ? "Clear filters" : "Upload Document"}
+            </button>
+            {!hasActiveFilters && (
+              <button
+                type="button"
+                onClick={onOpenScan}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#99F6E4] bg-[#F0FDFA] px-4 text-sm font-medium text-[#0F766E]"
+              >
+                <Camera className="h-4 w-4" />
+                Scan
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-2.5">

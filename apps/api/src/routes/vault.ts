@@ -65,6 +65,9 @@ vaultRouter.post('/vault/documents', async (c) => {
     mimeType?: string;
     sizeBytes?: number;
     textContent?: string;
+    scanBase64?: string;
+    extractedFields?: Record<string, unknown>;
+    qrStripped?: boolean;
   };
   try {
     body = await c.req.json();
@@ -83,6 +86,12 @@ vaultRouter.post('/vault/documents', async (c) => {
     mimeType: body.mimeType || 'application/octet-stream',
     sizeBytes: typeof body.sizeBytes === 'number' ? body.sizeBytes : 0,
     textContent: typeof body.textContent === 'string' ? body.textContent.slice(0, 100000) : undefined,
+    scanBase64: typeof body.scanBase64 === 'string' ? body.scanBase64 : undefined,
+    extractedFields:
+      body.extractedFields && typeof body.extractedFields === 'object'
+        ? body.extractedFields
+        : undefined,
+    qrStripped: typeof body.qrStripped === 'boolean' ? body.qrStripped : true,
   });
 
   if (payloadStr.length > MAX_PAYLOAD_BYTES) {
