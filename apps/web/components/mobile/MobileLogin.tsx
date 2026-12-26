@@ -9,7 +9,7 @@ import {
   setPersistence,
   signInWithEmailAndPassword,
 } from "firebase/auth";
-import { Eye, EyeOff, ArrowRight, UserCheck, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
 import { auth } from "@/src/lib/firebase";
 import { mapFirebaseAuthError } from "@/src/lib/authErrors";
 
@@ -155,25 +155,6 @@ export function MobileLogin() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
-
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#E2E8F0]" />
-            <span className="text-xs font-medium uppercase tracking-wider text-[#475569]">
-              or
-            </span>
-            <div className="h-px flex-1 bg-[#E2E8F0]" />
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setNotice("Sign up or sign in with any email to continue.")
-            }
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-sm font-medium text-[#0F172A] transition active:bg-[#F8FAFC]"
-          >
-            <UserCheck className="h-4 w-4 shrink-0 text-[#0F766E]" />
-            <span>Continue with Demo Account (Deepak Singh Patel)</span>
-          </button>
         </section>
 
         <p className="mt-5 text-center text-sm text-[#475569]">

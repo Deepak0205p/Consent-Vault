@@ -9,7 +9,7 @@ import {
   setPersistence,
   signInWithEmailAndPassword,
 } from "firebase/auth";
-import { Eye, EyeOff, ArrowRight, UserCheck } from "lucide-react";
+import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import { DesktopBrandPanel } from "@/components/desktop/DesktopBrandPanel";
 import { auth } from "@/src/lib/firebase";
 import { mapFirebaseAuthError } from "@/src/lib/authErrors";
@@ -147,25 +147,6 @@ export function DesktopLogin() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
-
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#E2E8F0]" />
-            <span className="text-xs font-medium uppercase tracking-wider text-[#475569]">
-              or
-            </span>
-            <div className="h-px flex-1 bg-[#E2E8F0]" />
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              setNotice("Sign up or sign in with any email to continue.")
-            }
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] text-sm font-medium text-[#0F172A] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
-          >
-            <UserCheck className="h-4 w-4 text-[#0F766E]" />
-            Continue with Demo Account (Deepak Singh Patel)
-          </button>
 
           <p className="mt-6 text-center text-sm text-[#475569]">
             New to ConsentVault?{" "}

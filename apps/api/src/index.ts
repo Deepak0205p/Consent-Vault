@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { Env } from './types';
 import { sessionsRouter } from './routes/sessions';
 import { issuerRouter } from './routes/issuer';
+import { vaultRouter } from './routes/vault';
 
 export { SessionRoom } from './durable/SessionRoom';
 
@@ -17,18 +18,28 @@ app.use(
   '*',
   cors({
     origin: ALLOWED_ORIGINS,
-    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
-app.get('/health', (c) =>
-  c.json({
-    ok: true,
-    service: 'consentvault-api',
-    timestamp: Date.now(),
-  })
-);
+app.get('/health', async (c) => {
+  try {
+    await c.env.DB.prepare('SELECT 1').first();
+    return c.json({
+      ok: true,
+      status: 'ok',
+      db: 'connected',
+      service: 'consentvault-api',
+      timestamp: Date.now(),
+    });
+  } catch {
+    return c.json(
+      { ok: false, status: 'error', db: 'disconnected' },
+      503
+    );
+  }
+});
 
 // WebSocket routes -> SQLite-backed Durable Object (SessionRoom)
 app.get('/ws/sessions/:id', (c) => {
@@ -43,6 +54,7 @@ app.get('/ws/owner/:ownerId', (c) => {
   return stub.fetch(c.req.raw);
 });
 
+app.route('/api', vaultRouter);
 app.route('/api', sessionsRouter);
 app.route('/api', issuerRouter);
 

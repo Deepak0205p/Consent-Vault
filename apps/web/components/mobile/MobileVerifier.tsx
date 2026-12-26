@@ -1,0 +1,244 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  BadgeCheck,
+  Eye,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+import { apiFetch, getWsBaseUrl } from "@/src/lib/api";
+
+interface MetaResponse {
+  sessionId: string;
+  purpose: string;
+  verifierName: string;
+  maxViews: number;
+  viewsUsed: number;
+  expiresAt: number;
+  status: string;
+}
+
+interface ClaimResponse {
+  sessionId: string;
+  purpose: string;
+  verifierName: string;
+  allowedFields: string[];
+  viewsUsed: number;
+  maxViews: number;
+  expiresAt: number;
+  claimedAt: number;
+}
+
+function getTokenFromUrl(): string {
+  if (typeof window === "undefined") return "";
+  const sp = new URLSearchParams(window.location.search);
+  const q = sp.get("token");
+  if (q) return q;
+  const parts = window.location.pathname.split("/").filter(Boolean);
+  const vIdx = parts.indexOf("v");
+  return vIdx >= 0 && parts[vIdx + 1] ? parts[vIdx + 1] : "";
+}
+
+export function MobileVerifier() {
+  const [token, setToken] = useState("");
+  const [meta, setMeta] = useState<MetaResponse | null>(null);
+  const [claim, setClaim] = useState<ClaimResponse | null>(null);
+  const [revoked, setRevoked] = useState(false);
+  const [curtain, setCurtain] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [claiming, setClaiming] = useState(false);
+
+  const loadMeta = useCallback(async (tok: string) => {
+    if (!tok) {
+      setError("Missing verification token.");
+      setLoading(false);
+      return;
+    }
+    try {
+      const data = await apiFetch<MetaResponse>(
+        `/api/v/${encodeURIComponent(tok)}/meta`
+      );
+      if (data.status === "revoked") {
+        setRevoked(true);
+        setClaim(null);
+      } else {
+        setMeta(data);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to load proof.";
+      if (msg.includes("REVOKED") || msg.includes("403")) {
+        setRevoked(true);
+      } else {
+        setError(msg);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const tok = getTokenFromUrl();
+    setToken(tok);
+    loadMeta(tok);
+  }, [loadMeta]);
+
+  useEffect(() => {
+    const hide = () => setCurtain(document.hidden);
+    const onBlur = () => setCurtain(true);
+    const onFocus = () => setCurtain(false);
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!claim || revoked) return;
+    const ws = new WebSocket(
+      `${getWsBaseUrl()}/ws/sessions/${encodeURIComponent(claim.sessionId)}`
+    );
+    const ping = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "ping" }));
+      }
+    }, 25000);
+    ws.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data as string) as { type?: string };
+        if (msg.type === "REVOKE_NOW") {
+          setClaim(null);
+          setMeta(null);
+          setRevoked(true);
+          sessionStorage.clear();
+        }
+      } catch {
+        // ignore
+      }
+    };
+    return () => {
+      clearInterval(ping);
+      ws.close();
+    };
+  }, [claim, revoked]);
+
+  const handleReveal = async () => {
+    if (!token || claiming) return;
+    setClaiming(true);
+    setError(null);
+    try {
+      const data = await apiFetch<ClaimResponse>(
+        `/api/v/${encodeURIComponent(token)}/claim`,
+        { method: "POST" }
+      );
+      setClaim(data);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to claim proof.";
+      if (msg.includes("REVOKED") || msg.includes("403")) {
+        setClaim(null);
+        setRevoked(true);
+        sessionStorage.clear();
+      } else {
+        setError(msg);
+      }
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  if (revoked) {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[#0F172A] p-6 text-white safe-area-mobile">
+        <div className="w-full max-w-[390px] rounded-2xl border border-slate-700 bg-slate-900 p-7 text-center">
+          <ShieldAlert className="mx-auto h-10 w-10 text-[#DC2626]" />
+          <h1 className="mt-4 text-lg font-semibold">
+            ACCESS REVOKED (HTTP 403)
+          </h1>
+          <p className="mt-2 text-xs text-slate-400">
+            This proof session is permanently closed.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="relative flex min-h-[100dvh] flex-col bg-[#F8FAFC] safe-area-mobile print:hidden">
+      <div
+        className={`mx-auto w-full max-w-[390px] rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm transition ${
+          curtain ? "blur-lg" : ""
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0F172A] text-white">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <span className="text-base font-semibold text-[#0F172A]">
+            ConsentVault
+          </span>
+        </div>
+
+        {loading ? (
+          <p className="mt-5 text-sm text-[#64748B]">Loading session...</p>
+        ) : error ? (
+          <p
+            role="alert"
+            className="mt-5 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#DC2626]"
+          >
+            {error}
+          </p>
+        ) : !claim && meta ? (
+          <div className="mt-5 space-y-4">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-xs font-medium text-[#0F766E]">
+              <BadgeCheck className="h-3.5 w-3.5" />
+              Bot-Safe Preview (0 views burned)
+            </span>
+            <h1 className="text-lg font-semibold text-[#0F172A]">
+              {meta.purpose}
+            </h1>
+            <p className="text-xs text-[#64748B]">
+              {meta.verifierName} · Views {meta.viewsUsed}/{meta.maxViews}
+            </p>
+            <button
+              type="button"
+              disabled={claiming}
+              onClick={handleReveal}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-base font-medium text-white disabled:opacity-60"
+            >
+              <Eye className="h-4 w-4" />
+              {claiming ? "Verifying..." : "Reveal & Verify Proof"}
+            </button>
+          </div>
+        ) : claim ? (
+          <div className="mt-5 space-y-4">
+            <div className="flex items-center justify-between text-xs">
+              <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 font-medium text-[#0F766E]">
+                QR Stripped
+              </span>
+              <span className="font-mono text-[#475569]">
+                View {claim.viewsUsed}/{claim.maxViews}
+              </span>
+            </div>
+            <div className="divide-y divide-[#E2E8F0] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5">
+              {claim.allowedFields.map((field) => (
+                <div
+                  key={field}
+                  className="flex items-center justify-between py-3 text-sm"
+                >
+                  <span className="text-[#475569]">{field}</span>
+                  <Lock className="h-3.5 w-3.5 text-[#0F766E]" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </main>
+  );
+}

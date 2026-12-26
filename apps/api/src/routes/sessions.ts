@@ -312,6 +312,92 @@ sessionsRouter.post('/sessions/:id/revoke', async (c) => {
 });
 
 /**
+ * GET /api/sessions?ownerId=...
+ * Returns real share sessions from D1 with computed status (active / expired / revoked).
+ */
+sessionsRouter.get('/sessions', async (c) => {
+  const ownerId = c.req.query('ownerId')?.trim();
+  if (!ownerId) {
+    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
+  }
+
+  const now = Date.now();
+  const rows = await c.env.DB.prepare(
+    `SELECT id, doc_id, owner_id, purpose, verifier_name, allowed_fields_json,
+            max_views, views_used, expires_at, revoked_at, created_at
+     FROM share_sessions
+     WHERE owner_id = ?
+     ORDER BY created_at DESC`
+  )
+    .bind(ownerId)
+    .all<Omit<ShareSessionRow, 'token_hash' | 'predicate_json'>>();
+
+  const sessions = (rows.results ?? []).map((row) => {
+    const status: 'active' | 'expired' | 'revoked' =
+      row.revoked_at !== null
+        ? 'revoked'
+        : now > row.expires_at
+          ? 'expired'
+          : 'active';
+
+    return {
+      id: row.id,
+      docId: row.doc_id ?? '',
+      docTitle: row.purpose,
+      purposeLabel: row.purpose,
+      verifierLabel: row.verifier_name,
+      status,
+      viewsUsed: row.views_used,
+      maxViews: row.max_views,
+      expiresAtLabel:
+        status === 'revoked'
+          ? 'Revoked'
+          : status === 'expired'
+            ? 'Expired'
+            : new Date(row.expires_at).toLocaleString('en-IN'),
+      fieldsShared: JSON.parse(row.allowed_fields_json) as string[],
+      createdAt: row.created_at,
+    };
+  });
+
+  return c.json({ sessions });
+});
+
+/**
+ * GET /api/sessions/:id/receipt
+ * Exports a DPDP Rule 3-aligned JSON Consent Receipt from D1.
+ */
+sessionsRouter.get('/sessions/:id/receipt', async (c) => {
+  const sessionId = c.req.param('id');
+  const row = await c.env.DB.prepare(
+    `SELECT id, doc_id, owner_id, purpose, verifier_name, allowed_fields_json,
+            max_views, views_used, expires_at, revoked_at, created_at
+     FROM share_sessions
+     WHERE id = ?`
+  )
+    .bind(sessionId)
+    .first<Omit<ShareSessionRow, 'token_hash' | 'predicate_json'>>();
+
+  if (!row) {
+    return c.json({ error: 'SESSION_NOT_FOUND' }, 404);
+  }
+
+  return c.json({
+    receiptVersion: 'dpdp-rule3-aligned-v1',
+    sessionId: row.id,
+    docId: row.doc_id,
+    purpose: row.purpose,
+    verifierName: row.verifier_name,
+    fieldsDisclosed: JSON.parse(row.allowed_fields_json) as string[],
+    viewsUsed: row.views_used,
+    maxViews: row.max_views,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    revokedAt: row.revoked_at,
+  });
+});
+
+/**
  * GET /api/audit/verify
  * Re-computes and verifies the entire SHA-256 hash chain against chain_head.
  */

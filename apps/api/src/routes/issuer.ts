@@ -21,25 +21,60 @@ export const DEMO_CREDENTIAL_CLAIMS = {
   idMasked: 'XXXX-XXXX-4821',
 };
 
+interface IssuerSignBody {
+  ownerId?: string;
+  fullName?: string;
+  institution?: string;
+  rollNo?: string;
+  department?: string;
+  dob?: string;
+  cgpaMinScaled?: number;
+  cgpaMaxScaled?: number;
+}
+
 /**
  * POST /api/issuer/sign
- * Signs a fictional demo credential (RFC 9901 SD-JWT Ed25519 pattern) and stores
- * the encrypted record in D1 via AES-256-GCM + AAD binding (`v1|docId|ownerId`).
+ * Signs user-entered fields (RFC 9901 SD-JWT Ed25519 pattern with decoy digests)
+ * and stores the encrypted record in D1 via AES-256-GCM + AAD binding (`v1|docId|ownerId`).
  */
 issuerRouter.post('/issuer/sign', async (c) => {
-  const docId = `doc_${crypto.randomUUID()}`;
-  const ownerId = 'demo-deepak-rgpv';
+  let body: IssuerSignBody = {};
+  try {
+    body = await c.req.json();
+  } catch {
+    body = {};
+  }
 
+  const ownerId = body.ownerId?.trim() || 'demo-deepak-rgpv';
+  const minScaled =
+    typeof body.cgpaMinScaled === 'number' && Number.isInteger(body.cgpaMinScaled)
+      ? body.cgpaMinScaled
+      : 80;
+  const maxScaled =
+    typeof body.cgpaMaxScaled === 'number' && Number.isInteger(body.cgpaMaxScaled)
+      ? body.cgpaMaxScaled
+      : 84;
+
+  const claims =
+    body.fullName?.trim() && body.institution?.trim()
+      ? {
+          fullName: body.fullName.trim(),
+          institution: body.institution.trim(),
+          rollNumber: body.rollNo?.trim() || '',
+          department: body.department?.trim() || '',
+          dob: body.dob?.trim() || '',
+          cgpaMinScaled: minScaled,
+          cgpaMaxScaled: maxScaled,
+        }
+      : DEMO_CREDENTIAL_CLAIMS;
+
+  const docId = `doc_${crypto.randomUUID()}`;
   const { publicKey, privateKey, publicJwk } = await generateIssuerKeys();
-  const signed = await signSelectiveCredential(
-    DEMO_CREDENTIAL_CLAIMS,
-    privateKey,
-    {
-      issuer: 'did:demo:rgpv-issuer',
-      subject: ownerId,
-      decoyCount: 2,
-    }
-  );
+  const signed = await signSelectiveCredential(claims, privateKey, {
+    issuer: 'did:demo:rgpv-issuer',
+    subject: ownerId,
+    decoyCount: 2,
+  });
 
   const verifyCheck = await verifySelectivePresentation(signed.sdJwt, publicKey);
   const rawPub = new Uint8Array(
@@ -49,7 +84,7 @@ issuerRouter.post('/issuer/sign', async (c) => {
 
   const vaultKey = await generateVaultKey();
   const encrypted = await encryptVaultPayload(
-    JSON.stringify(DEMO_CREDENTIAL_CLAIMS),
+    JSON.stringify(claims),
     vaultKey,
     docId,
     ownerId
@@ -63,8 +98,8 @@ issuerRouter.post('/issuer/sign', async (c) => {
     .bind(
       docId,
       ownerId,
-      'academic_marksheet_demo',
-      'SOIT, RGPV Bhopal (Demo Issuer Studio)',
+      'academic_credential',
+      `${claims.fullName} — ${claims.institution}`,
       encrypted.ciphertextB64,
       encrypted.nonceB64,
       encrypted.aad,
