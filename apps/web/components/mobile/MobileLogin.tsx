@@ -36,8 +36,12 @@ export function MobileLogin() {
         auth,
         remember ? browserLocalPersistence : browserSessionPersistence
       );
-      await signInWithEmailAndPassword(auth, email.trim(), password);
-      router.replace("/dashboard");
+      const cred = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      );
+      router.replace(cred.user.emailVerified ? "/dashboard" : "/verify-email");
     } catch (err) {
       setNotice(mapFirebaseAuthError(err));
     } finally {
@@ -56,19 +60,13 @@ export function MobileLogin() {
             <p className="text-base font-semibold tracking-tight text-[#0F172A] leading-none">
               ConsentVault
             </p>
-            <p className="text-xs text-[#475569] mt-0.5">
-              Purpose-limited proof vault
-            </p>
           </div>
         </header>
 
         <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-            Sign in to your vault
+            Sign in
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
-            Access active proof links and revoke anytime.
-          </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
             <div>
@@ -84,7 +82,7 @@ export function MobileLogin() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="aarav.verma@rgpv-demo.in"
+                placeholder="deepak.demo@consentvault.in"
                 className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-base text-[#0F172A] placeholder:text-slate-400 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
               />
             </div>
@@ -169,14 +167,12 @@ export function MobileLogin() {
           <button
             type="button"
             onClick={() =>
-              setNotice(
-                "Demo account selected: Aarav Verma (SOIT, RGPV Bhopal) — UI preview only."
-              )
+              setNotice("Sign up or sign in with any email to continue.")
             }
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-sm font-medium text-[#0F172A] transition active:bg-[#F8FAFC]"
           >
             <UserCheck className="h-4 w-4 shrink-0 text-[#0F766E]" />
-            <span>Continue with Demo Account (Aarav Verma)</span>
+            <span>Continue with Demo Account (Deepak Singh Patel)</span>
           </button>
         </section>
 

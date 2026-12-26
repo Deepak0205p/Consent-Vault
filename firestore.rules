@@ -15,13 +15,15 @@ service cloud.firestore {
           'displayName',
           'email',
           'demoConsentAccepted',
+          'emailVerified',
           'createdAt',
           'updatedAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.displayName is string
         && request.resource.data.email is string
-        && request.resource.data.demoConsentAccepted is bool;
+        && request.resource.data.demoConsentAccepted is bool
+        && request.resource.data.emailVerified is bool;
 
       allow update: if request.auth != null
         && request.auth.uid == userId
@@ -30,6 +32,7 @@ service cloud.firestore {
           'displayName',
           'email',
           'demoConsentAccepted',
+          'emailVerified',
           'createdAt',
           'updatedAt'
         ])
@@ -37,7 +40,8 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.displayName is string
         && request.resource.data.email is string
-        && request.resource.data.demoConsentAccepted is bool;
+        && request.resource.data.demoConsentAccepted is bool
+        && request.resource.data.emailVerified is bool;
 
       allow delete: if false;
     }

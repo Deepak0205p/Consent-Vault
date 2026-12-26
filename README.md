@@ -61,7 +61,7 @@
 
 ## 5. Demo Safety & Known Limitations
 
-- **Fictional demo identity only:** Uses `Aarav Verma (SOIT, RGPV Bhopal)`. Zero real Aadhaar/PAN numbers or personal IDs are used or stored.
+- **Fictional demo identity only:** Uses `Deepak Singh Patel (SOIT, RGPV Bhopal · Amber Flow)`. Zero real Aadhaar/PAN numbers or personal IDs are used or stored.
 - **No physical camera/OS screenshot blocking:** Browser-based apps cannot block phone cameras or OS screenshots. Dynamic watermarks and privacy curtains provide deterrence and traceability, not 100% prevention.
 - **Simulated Tier 2 issuers:** Tier 2 issuers are simulated in our Demo Issuer Studio. No live DigiLocker or Government API integration is claimed.
 - **Regulatory positioning:** ConsentVault is positioned as a **DPDP Rule 3-aligned** sharing vault — not a DPB-registered Consent Manager.

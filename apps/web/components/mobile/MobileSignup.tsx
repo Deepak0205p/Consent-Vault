@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -30,6 +31,7 @@ function getPasswordStrength(value: string): {
 }
 
 export function MobileSignup() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,10 +79,11 @@ export function MobileSignup() {
         displayName: fullName.trim(),
         email: cred.user.email ?? email.trim(),
         demoConsentAccepted: true,
+        emailVerified: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      setVerificationSent(true);
+      router.replace("/verify-email");
     } catch (err) {
       setNotice(mapFirebaseAuthError(err));
     } finally {
@@ -99,19 +102,13 @@ export function MobileSignup() {
             <p className="text-base font-semibold tracking-tight text-[#0F172A] leading-none">
               ConsentVault
             </p>
-            <p className="text-xs text-[#475569] mt-0.5">
-              Demo onboarding · DPDP Rule 3-aligned
-            </p>
           </div>
         </header>
 
         <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
           <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-            Create your account
+            Create account
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
-            Use fictional demo details only during this hackathon.
-          </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
             <div>
@@ -127,7 +124,7 @@ export function MobileSignup() {
                 autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Aarav Verma"
+                placeholder="Deepak Singh Patel"
                 className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-base text-[#0F172A] placeholder:text-slate-400 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
               />
             </div>
@@ -145,7 +142,7 @@ export function MobileSignup() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="aarav.verma@rgpv-demo.in"
+                placeholder="deepak.demo@consentvault.in"
                 className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-base text-[#0F172A] placeholder:text-slate-400 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
               />
             </div>

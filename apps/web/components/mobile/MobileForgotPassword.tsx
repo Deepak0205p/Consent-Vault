@@ -42,7 +42,6 @@ export function MobileForgotPassword() {
             <p className="text-base font-semibold tracking-tight text-[#0F172A] leading-none">
               ConsentVault
             </p>
-            <p className="text-xs text-[#475569] mt-0.5">Account recovery</p>
           </div>
         </header>
 
@@ -50,11 +49,8 @@ export function MobileForgotPassword() {
           {!submitted ? (
             <>
               <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
-                Forgot your password?
+                Reset password
               </h1>
-              <p className="mt-1 text-sm text-[#475569]">
-                Enter the email linked to your vault to preview the reset flow.
-              </p>
 
               <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
                 <div>
@@ -70,7 +66,7 @@ export function MobileForgotPassword() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="aarav.verma@rgpv-demo.in"
+                    placeholder="deepak.demo@consentvault.in"
                     className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-base text-[#0F172A] placeholder:text-slate-400 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                 </div>

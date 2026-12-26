@@ -8,13 +8,14 @@
 - **Never hallucinate or fake features.** If an API, binding, or test fails, report the exact error — do not silently mock it or claim it works.
 - **Keep replies short and practical.** Simple English/Hinglish, clear next step, no fluff.
 - **Separate Desktop & Mobile UI Components:** Every UI screen and reusable component MUST have separate, dedicated Laptop/Desktop (`>= 1024px`) and Mobile (`390px` target) component files (e.g., `Desktop<Name>.tsx` and `Mobile<Name>.tsx` inside `components/desktop/` and `components/mobile/`), switched cleanly by a wrapper component. Do NOT dump one stretched responsive component for both.
+- **Zero AI-Boilerplate UI Rule:** Never add generic AI-style headers, decorative footers, filler subtexts, marketing taglines, fake trust badges, or repetitive helper sentences to any UI screen. Every visible line, badge, header, or footer must serve a real user action or show real data. Keep interfaces clean, quiet, and minimal — like Linear/Stripe, not a template landing page.
 
 ## 2. Project Identity
 - **Project:** ConsentVault — Purpose-Limited, Revocable Document Verification
 - **Hackathon:** HyperLearningTech Winter Hackathon '26 (`HLT-FIN-40`, FinTech & DPI)
 - **Team:** Amber Flow | **Leader:** Deepak Singh Patel | **Reg ID:** `HLT-W26-HDY4F`
 - **Core Idea:** Share scoped, watermarked, revocable proof sessions instead of permanent raw PDFs.
-- **Demo Identity ONLY:** Use fictional persona `Aarav Verma (SOIT, RGPV Bhopal)`. NEVER use or store real Aadhaar/PAN numbers or personal IDs.
+- **Demo Identity ONLY:** Use fictional demo persona `Deepak Singh Patel (SOIT, RGPV Bhopal · Amber Flow)`. NEVER use or store real Aadhaar/PAN numbers or personal IDs.
 
 ## 3. Approved Tech Stack (Cloudflare Free Tier — ₹0 Only)
 - **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS on Cloudflare Workers (`@opennextjs/cloudflare` or `vinext`), mobile-first `390px` verifier view

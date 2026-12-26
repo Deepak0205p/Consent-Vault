@@ -21,10 +21,6 @@ export function DesktopLoading() {
         <div className="mt-8 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
           <div className="h-full w-1/2 rounded-full bg-[#2563EB] animate-vault-progress" />
         </div>
-
-        <p className="mt-5 text-xs text-[#475569]">
-          Initializing local session UI
-        </p>
       </div>
     </main>
   );

@@ -10,9 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ConsentVault — Share Proof, Not Permanent PDFs",
-  description:
-    "Purpose-limited, revocable document verification vault (HLT-FIN-40).",
+  title: "ConsentVault",
 };
 
 export const viewport: Viewport = {

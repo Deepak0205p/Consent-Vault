@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { sendPasswordResetEmail } from "firebase/auth";
-import { ArrowLeft, MailCheck, ShieldCheck } from "lucide-react";
+import { ArrowLeft, MailCheck } from "lucide-react";
 import { DesktopBrandPanel } from "@/components/desktop/DesktopBrandPanel";
 import { auth } from "@/src/lib/firebase";
 
@@ -34,29 +34,17 @@ export function DesktopForgotPassword() {
 
   return (
     <div className="grid grid-cols-2 min-h-screen w-full bg-[#F8FAFC]">
-      <DesktopBrandPanel
-        headline="Recover access safely."
-        subcopy="Reset your vault password without exposing any shared documents or active verification links."
-      />
+      <DesktopBrandPanel headline="Recover access safely." />
 
       <main className="flex items-center justify-center p-12">
-        <div className="w-full max-w-[440px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm">
+        <div className="w-full max-w-[420px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm">
           {!submitted ? (
             <>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0FDFA] px-2.5 py-1 text-xs font-medium text-[#0F766E] border border-[#0F766E]/20">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Account Recovery
-              </span>
-
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight text-[#0F172A]">
-                Forgot your password?
+              <h2 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+                Reset password
               </h2>
-              <p className="mt-1.5 text-sm text-[#475569]">
-                Enter the email linked to your vault and we&apos;ll send a reset
-                link (UI preview).
-              </p>
 
-              <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>
+              <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
                 <div>
                   <label
                     htmlFor="desktop-forgot-email"
@@ -70,7 +58,7 @@ export function DesktopForgotPassword() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="aarav.verma@rgpv-demo.in"
+                    placeholder="deepak.demo@consentvault.in"
                     className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-sm text-[#0F172A] placeholder:text-slate-400 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
                   />
                 </div>
