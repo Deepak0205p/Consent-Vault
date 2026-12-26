@@ -57,20 +57,19 @@ issuerRouter.post('/issuer/sign', async (c) => {
 
   const now = Date.now();
   await c.env.DB.prepare(
-    `INSERT INTO vault_documents (id, owner_id, doc_type, trust_tier, issuer_name, ciphertext_b64, iv_b64, aad, sd_jwt_compact, public_key_b64u, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO vault_documents (id, owner_id, doc_type, title, ciphertext_b64, nonce_b64, aad, sd_jwt, issuer_jwk_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       docId,
       ownerId,
       'academic_marksheet_demo',
-      'tier2_signed',
       'SOIT, RGPV Bhopal (Demo Issuer Studio)',
       encrypted.ciphertextB64,
       encrypted.nonceB64,
       encrypted.aad,
       signed.sdJwt,
-      publicKeyB64u,
+      JSON.stringify(publicJwk),
       now
     )
     .run();

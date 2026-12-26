@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "consentvault-db",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "e996ab24-0539-47a1-a216-072d1feca10f"
     }
   ],
   "durable_objects": {
