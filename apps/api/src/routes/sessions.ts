@@ -31,6 +31,29 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return Math.max(min, Math.min(max, Math.floor(num)));
 }
 
+function deriveWatermarkCode(sessionId: string): string {
+  const hex = sessionId.replace(/^ses_/, '').replace(/[^a-fA-F0-9]/g, '');
+  return `CV-${hex.slice(0, 6).toUpperCase().padEnd(6, '0')}`;
+}
+
+const KNOWN_SENSITIVE_FIELDS = [
+  'name',
+  'roll_no',
+  'institution',
+  'degree',
+  'cgpa',
+  'dob',
+  'phone',
+  'email',
+  'address',
+  'id_number',
+];
+
+function computeWithheldFields(allowedFields: string[]): string[] {
+  const allowedSet = new Set(allowedFields);
+  return KNOWN_SENSITIVE_FIELDS.filter((f) => !allowedSet.has(f));
+}
+
 export const sessionsRouter = new Hono<{ Bindings: Env }>();
 
 /**
@@ -233,16 +256,264 @@ sessionsRouter.post('/v/:token/claim', async (c) => {
     payload: { viewsUsed: session.views_used, maxViews: session.max_views },
   });
 
+  const allowedFields = JSON.parse(session.allowed_fields_json) as string[];
+  const withheldFields = computeWithheldFields(allowedFields);
+  const watermarkCode = deriveWatermarkCode(session.id);
+
   return c.json({
     sessionId: session.id,
+    watermarkCode,
     purpose: session.purpose,
     verifierName: session.verifier_name,
-    allowedFields: JSON.parse(session.allowed_fields_json) as string[],
+    allowedFields,
+    disclosedFields: allowedFields,
+    withheldFields,
     predicate: session.predicate_json ? JSON.parse(session.predicate_json) : null,
     viewsUsed: session.views_used,
     maxViews: session.max_views,
     expiresAt: session.expires_at,
     claimedAt: now,
+  });
+});
+
+/**
+ * POST /api/v/:token/request-approval
+ * Feature 2: 2-Way live owner approval request on INCONCLUSIVE band result.
+ */
+sessionsRouter.post('/v/:token/request-approval', async (c) => {
+  applyAntiLeakHeaders(c);
+  const rawToken = c.req.param('token');
+  const tokenHash = await sha256Hex(rawToken);
+  const now = Date.now();
+
+  let body: { requestedField?: string } = {};
+  try {
+    body = await c.req.json();
+  } catch {
+    body = {};
+  }
+  const requestedField = body.requestedField?.trim() || 'exact_value';
+
+  const session = await c.env.DB.prepare(
+    `SELECT id, owner_id, purpose, verifier_name, revoked_at, expires_at
+     FROM share_sessions
+     WHERE token_hash = ?`
+  )
+    .bind(tokenHash)
+    .first<Pick<ShareSessionRow, 'id' | 'owner_id' | 'purpose' | 'verifier_name' | 'revoked_at' | 'expires_at'>>();
+
+  if (!session) {
+    return c.json({ error: 'SESSION_NOT_FOUND' }, 404);
+  }
+  if (session.revoked_at !== null) {
+    return c.json({ error: 'SESSION_REVOKED' }, 403);
+  }
+  if (now > session.expires_at) {
+    return c.json({ error: 'SESSION_EXPIRED' }, 410);
+  }
+
+  await c.env.DB.prepare(
+    `UPDATE share_sessions
+     SET approval_status = 'pending',
+         approval_requested_field = ?,
+         approval_decided_at = NULL
+     WHERE id = ?`
+  )
+    .bind(requestedField, session.id)
+    .run();
+
+  await appendAuditEvent(c.env.DB, {
+    sessionId: session.id,
+    eventType: 'APPROVAL_REQUESTED',
+    actor: session.verifier_name,
+    payload: { requestedField, requestedAt: now },
+  });
+
+  try {
+    const doId = c.env.SESSION_ROOM.idFromName(`owner:${session.owner_id}`);
+    const stub = c.env.SESSION_ROOM.get(doId);
+    await stub.fetch('https://session-room.internal/broadcast', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'APPROVAL_REQUEST',
+        sessionId: session.id,
+        verifierName: session.verifier_name,
+        purpose: session.purpose,
+        requestedField,
+        ts: now,
+      }),
+    });
+  } catch {
+    // D1 already holds pending state
+  }
+
+  return c.json({
+    ok: true,
+    sessionId: session.id,
+    approvalStatus: 'pending',
+    requestedField,
+  });
+});
+
+/**
+ * POST /api/sessions/:id/respond-approval
+ * Feature 2: Owner responds with "approve_once" or "deny".
+ */
+sessionsRouter.post('/sessions/:id/respond-approval', async (c) => {
+  const sessionId = c.req.param('id');
+  let body: { ownerId?: string; decision?: string };
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: 'INVALID_JSON' }, 400);
+  }
+
+  const ownerId = body.ownerId?.trim();
+  const decision = body.decision;
+  if (!ownerId) {
+    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
+  }
+  if (decision !== 'approve_once' && decision !== 'deny') {
+    return c.json({ error: 'INVALID_DECISION' }, 400);
+  }
+
+  const session = await c.env.DB.prepare(
+    `SELECT id, owner_id, approval_requested_field, revoked_at
+     FROM share_sessions
+     WHERE id = ?`
+  )
+    .bind(sessionId)
+    .first<Pick<ShareSessionRow, 'id' | 'owner_id' | 'approval_requested_field' | 'revoked_at'>>();
+
+  if (!session || session.owner_id !== ownerId) {
+    return c.json({ error: 'SESSION_NOT_FOUND' }, 404);
+  }
+  if (session.revoked_at !== null) {
+    return c.json({ error: 'SESSION_REVOKED' }, 403);
+  }
+
+  const decidedAt = new Date().toISOString();
+  const approvalStatus = decision === 'approve_once' ? 'approved_once' : 'denied';
+  const requestedField = session.approval_requested_field ?? 'exact_value';
+
+  await c.env.DB.prepare(
+    `UPDATE share_sessions
+     SET approval_status = ?,
+         approval_decided_at = ?
+     WHERE id = ? AND owner_id = ?`
+  )
+    .bind(approvalStatus, decidedAt, sessionId, ownerId)
+    .run();
+
+  await appendAuditEvent(c.env.DB, {
+    sessionId,
+    eventType: 'APPROVAL_DECIDED',
+    actor: ownerId,
+    payload: {
+      decision,
+      approvalStatus,
+      unlockedField: decision === 'approve_once' ? requestedField : null,
+      decidedAt,
+    },
+  });
+
+  try {
+    const doId = c.env.SESSION_ROOM.idFromName(`session:${sessionId}`);
+    const stub = c.env.SESSION_ROOM.get(doId);
+    await stub.fetch('https://session-room.internal/broadcast', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'APPROVAL_RESULT',
+        sessionId,
+        decision,
+        approvalStatus,
+        unlockedField: decision === 'approve_once' ? requestedField : null,
+        decidedAt,
+      }),
+    });
+  } catch {
+    // D1 is source of truth
+  }
+
+  return c.json({
+    ok: true,
+    sessionId,
+    decision,
+    approvalStatus,
+    unlockedField: decision === 'approve_once' ? requestedField : null,
+    decidedAt,
+  });
+});
+
+/**
+ * POST /api/sessions/revoke-all
+ * Feature 3: Panic Revoke All — atomically revokes all active sessions for owner in D1 first,
+ * appends PANIC_REVOKE_ALL audit event, then fans out REVOKE_NOW over DO WS in parallel.
+ */
+sessionsRouter.post('/sessions/revoke-all', async (c) => {
+  let body: { ownerId?: string };
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: 'INVALID_JSON' }, 400);
+  }
+
+  const ownerId = body.ownerId?.trim();
+  if (!ownerId) {
+    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
+  }
+
+  const now = Date.now();
+  const activeRows = await c.env.DB.prepare(
+    `SELECT id FROM share_sessions
+     WHERE owner_id = ? AND revoked_at IS NULL AND expires_at > ?`
+  )
+    .bind(ownerId, now)
+    .all<{ id: string }>();
+
+  const sessionIds = (activeRows.results ?? []).map((r) => r.id);
+
+  if (sessionIds.length === 0) {
+    return c.json({ revokedCount: 0, sessionIds: [] });
+  }
+
+  await c.env.DB.prepare(
+    `UPDATE share_sessions
+     SET revoked_at = ?
+     WHERE owner_id = ? AND revoked_at IS NULL AND expires_at > ?`
+  )
+    .bind(now, ownerId, now)
+    .run();
+
+  await appendAuditEvent(c.env.DB, {
+    sessionId: `panic:${ownerId}`,
+    eventType: 'PANIC_REVOKE_ALL',
+    actor: ownerId,
+    payload: { revokedCount: sessionIds.length, sessionIds, revokedAt: now },
+  });
+
+  await Promise.allSettled(
+    sessionIds.map(async (sessionId) => {
+      const doId = c.env.SESSION_ROOM.idFromName(`session:${sessionId}`);
+      const stub = c.env.SESSION_ROOM.get(doId);
+      await stub.fetch('https://session-room.internal/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'REVOKE_NOW',
+          sessionId,
+          revokedAt: now,
+        }),
+      });
+    })
+  );
+
+  return c.json({
+    revokedCount: sessionIds.length,
+    sessionIds,
+    revokedAt: now,
   });
 });
 
@@ -364,11 +635,13 @@ sessionsRouter.get('/sessions', async (c) => {
 });
 
 /**
- * GET /api/sessions/:id/receipt
+ * GET /api/sessions/:id/receipt?ownerId=...
  * Exports a DPDP Rule 3-aligned JSON Consent Receipt from D1.
  */
 sessionsRouter.get('/sessions/:id/receipt', async (c) => {
   const sessionId = c.req.param('id');
+  const ownerId = c.req.query('ownerId')?.trim();
+
   const row = await c.env.DB.prepare(
     `SELECT id, doc_id, owner_id, purpose, verifier_name, allowed_fields_json,
             max_views, views_used, expires_at, revoked_at, created_at
@@ -378,17 +651,41 @@ sessionsRouter.get('/sessions/:id/receipt', async (c) => {
     .bind(sessionId)
     .first<Omit<ShareSessionRow, 'token_hash' | 'predicate_json'>>();
 
-  if (!row) {
+  if (!row || (ownerId && row.owner_id !== ownerId)) {
     return c.json({ error: 'SESSION_NOT_FOUND' }, 404);
   }
 
+  const head = await c.env.DB.prepare(
+    'SELECT last_hash FROM chain_head WHERE id = 1'
+  ).first<{ last_hash: string }>();
+
+  const disclosed = JSON.parse(row.allowed_fields_json) as string[];
+  const withheld = computeWithheldFields(disclosed);
+  const watermarkCode = deriveWatermarkCode(row.id);
+
   return c.json({
+    receipt_id: `rcpt_${row.id}`,
+    notice_version: 'dpdp-rule3-aligned-v1',
+    issued_at: new Date(row.created_at).toISOString(),
+    expires_at: new Date(row.expires_at).toISOString(),
+    revoked_at: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
+    recipient_verifier: row.verifier_name,
+    specified_purpose: row.purpose,
+    itemised_fields_disclosed: disclosed,
+    fields_withheld: withheld,
+    qr_sanitized: true,
+    watermark_code: watermarkCode,
+    withdrawal_link: `/dashboard?revoke=${encodeURIComponent(row.id)}`,
+    rights_exercise_link: '/dashboard?tab=profile',
+    dpb_complaint_link: 'https://www.meity.gov.in/data-protection-framework',
+    audit_head_hash: head?.last_hash ?? '0'.repeat(64),
+    // Backwards-compatible camelCase aliases
     receiptVersion: 'dpdp-rule3-aligned-v1',
     sessionId: row.id,
     docId: row.doc_id,
     purpose: row.purpose,
     verifierName: row.verifier_name,
-    fieldsDisclosed: JSON.parse(row.allowed_fields_json) as string[],
+    fieldsDisclosed: disclosed,
     viewsUsed: row.views_used,
     maxViews: row.max_views,
     createdAt: row.created_at,
@@ -398,10 +695,74 @@ sessionsRouter.get('/sessions/:id/receipt', async (c) => {
 });
 
 /**
+ * GET /api/audit/trace?code=CV-XXXXXX&ownerId=...
+ * Feature 4: Leak Tracer — owner-scoped deterministic watermark code lookup.
+ */
+sessionsRouter.get('/audit/trace', async (c) => {
+  const code = (c.req.query('code') ?? '').trim().toUpperCase();
+  const ownerId = (c.req.query('ownerId') ?? '').trim();
+
+  if (!code || !ownerId) {
+    return c.json({ found: false, error: 'CODE_AND_OWNER_REQUIRED' }, 400);
+  }
+
+  const rows = await c.env.DB.prepare(
+    `SELECT id, doc_id, owner_id, purpose, verifier_name,
+            max_views, views_used, expires_at, revoked_at, created_at
+     FROM share_sessions
+     WHERE owner_id = ?
+     ORDER BY created_at DESC`
+  )
+    .bind(ownerId)
+    .all<Omit<ShareSessionRow, 'token_hash' | 'predicate_json' | 'allowed_fields_json'>>();
+
+  const now = Date.now();
+  const match = (rows.results ?? []).find(
+    (r) => deriveWatermarkCode(r.id) === code
+  );
+
+  if (!match) {
+    return c.json({ found: false, error: 'SESSION_NOT_FOUND' }, 404);
+  }
+
+  const head = await c.env.DB.prepare(
+    'SELECT last_hash FROM chain_head WHERE id = 1'
+  ).first<{ last_hash: string }>();
+
+  const status: 'active' | 'expired' | 'revoked' =
+    match.revoked_at !== null
+      ? 'revoked'
+      : now > match.expires_at
+        ? 'expired'
+        : 'active';
+
+  return c.json({
+    found: true,
+    watermarkCode: code,
+    docTitle: match.purpose,
+    verifierLabel: match.verifier_name,
+    purposeLabel: match.purpose,
+    status,
+    viewsUsed: match.views_used,
+    maxViews: match.max_views,
+    createdAt: match.created_at,
+    lastViewedAt: match.views_used > 0 ? match.created_at : null,
+    revokedAt: match.revoked_at,
+    auditHeadHash: head?.last_hash ?? '0'.repeat(64),
+  });
+});
+
+/**
  * GET /api/audit/verify
  * Re-computes and verifies the entire SHA-256 hash chain against chain_head.
  */
 sessionsRouter.get('/audit/verify', async (c) => {
   const result = await verifyAuditChain(c.env.DB);
-  return c.json(result, result.valid ? 200 : 409);
+  return c.json(
+    {
+      ...result,
+      checkedCount: result.totalEvents,
+    },
+    result.valid ? 200 : 409
+  );
 });

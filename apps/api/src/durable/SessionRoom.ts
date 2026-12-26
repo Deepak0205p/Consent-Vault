@@ -7,7 +7,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 interface BroadcastPayload {
-  type: 'VIEW_PING' | 'REVOKE_NOW';
+  type: 'VIEW_PING' | 'REVOKE_NOW' | 'APPROVAL_REQUEST' | 'APPROVAL_RESULT';
   sessionId: string;
   ts?: number;
   [key: string]: unknown;
@@ -51,7 +51,13 @@ export class SessionRoom extends DurableObject<Env> {
         return Response.json({ error: 'INVALID_JSON' }, { status: 400 });
       }
 
-      if (!body || (body.type !== 'VIEW_PING' && body.type !== 'REVOKE_NOW')) {
+      if (
+        !body ||
+        (body.type !== 'VIEW_PING' &&
+          body.type !== 'REVOKE_NOW' &&
+          body.type !== 'APPROVAL_REQUEST' &&
+          body.type !== 'APPROVAL_RESULT')
+      ) {
         return Response.json({ error: 'INVALID_EVENT_TYPE' }, { status: 400 });
       }
 

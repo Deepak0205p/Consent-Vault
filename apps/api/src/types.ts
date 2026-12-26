@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   SESSION_ROOM: DurableObjectNamespace;
+  GEMINI_API_KEY?: string;
 }
 
 export type PurposeType = 'internship' | 'pg_room' | 'hackathon' | 'custom';
@@ -27,6 +28,9 @@ export interface ShareSessionRow {
   expires_at: number;
   revoked_at: number | null;
   created_at: number;
+  approval_status?: string | null;
+  approval_requested_field?: string | null;
+  approval_decided_at?: string | null;
 }
 
 export interface AuditEventRow {

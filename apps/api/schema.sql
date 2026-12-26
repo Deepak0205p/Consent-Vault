@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS share_sessions (
   expires_at INTEGER NOT NULL,
   revoked_at INTEGER,
   created_at INTEGER NOT NULL,
+  approval_status TEXT,
+  approval_requested_field TEXT,
+  approval_decided_at TEXT,
   FOREIGN KEY (doc_id) REFERENCES vault_documents(id)
 );
 

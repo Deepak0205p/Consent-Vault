@@ -4,6 +4,7 @@ import type { Env } from './types';
 import { sessionsRouter } from './routes/sessions';
 import { issuerRouter } from './routes/issuer';
 import { vaultRouter } from './routes/vault';
+import { ocrRouter } from './routes/ocr';
 
 export { SessionRoom } from './durable/SessionRoom';
 
@@ -55,6 +56,7 @@ app.get('/ws/owner/:ownerId', (c) => {
 });
 
 app.route('/api', vaultRouter);
+app.route('/api', ocrRouter);
 app.route('/api', sessionsRouter);
 app.route('/api', issuerRouter);
 
