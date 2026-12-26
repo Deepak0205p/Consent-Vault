@@ -3,19 +3,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, CheckCircle2, Copy, Lock, LogOut } from "lucide-react";
-import type { UserProfileUI, VaultDocument } from "@/types/vault";
+import type { ShareSessionSummary, UserProfileUI, VaultDocument } from "@/types/vault";
 import { formatBytes, getInitials } from "@/lib/fileFormat";
 
 interface DesktopProfileViewProps {
   profile: UserProfileUI;
   documents: VaultDocument[];
+  shares: ShareSessionSummary[];
   onCopy: (label: string, value: string) => void;
   onSignOut: () => void;
 }
 
+const TOTAL_BASE_CLAIMS = 5;
+
 export function DesktopProfileView({
   profile,
   documents,
+  shares,
   onCopy,
   onSignOut,
 }: DesktopProfileViewProps) {
@@ -28,6 +32,18 @@ export function DesktopProfileView({
     100,
     Math.round((profile.storageUsedBytes / profile.storageQuotaBytes) * 100)
   );
+
+  const minimizationRate =
+    shares.length === 0
+      ? null
+      : Math.round(
+          shares.reduce((sum, s) => {
+            const disclosed = s.fieldsShared?.length ?? 0;
+            const total = Math.max(TOTAL_BASE_CLAIMS, disclosed);
+            const withheld = Math.max(0, total - disclosed);
+            return sum + (withheld / total) * 100;
+          }, 0) / shares.length
+        );
 
   const counts = {
     pdf: documents.filter((d) => d.format === "pdf").length,
@@ -199,6 +215,23 @@ export function DesktopProfileView({
               <p className="text-[#64748B]">Other</p>
             </div>
           </div>
+        </section>
+
+        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
+              Minimization Rate
+            </h3>
+            <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-[11px] font-medium text-[#0F766E]">
+              {shares.length} {shares.length === 1 ? "share" : "shares"}
+            </span>
+          </div>
+          <p className="text-3xl font-semibold tracking-tight text-[#0F766E] tabular-nums">
+            {minimizationRate === null ? "—" : `${minimizationRate}%`}
+          </p>
+          <p className="text-xs text-[#64748B]">
+            Average share of fields withheld across active and past links.
+          </p>
         </section>
 
         <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-3">

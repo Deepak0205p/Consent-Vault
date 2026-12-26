@@ -15,6 +15,7 @@ import type {
 } from "@/types/vault";
 import { DesktopDashboard } from "@/components/desktop/DesktopDashboard";
 import { MobileDashboard } from "@/components/mobile/MobileDashboard";
+import { CameraScannerModal } from "@/components/CameraScannerModal";
 
 interface ApiVaultDoc {
   id: string;
@@ -75,8 +76,15 @@ export function DashboardShell() {
   const [formatFilter, setFormatFilter] = useState<"all" | DocFormat>("all");
   const [tierFilter, setTierFilter] = useState<"all" | TrustTier>("all");
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const [viewerDoc, setViewerDoc] = useState<VaultDocument | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [pendingApproval, setPendingApproval] = useState<{
+    sessionId: string;
+    requestedField: string;
+    verifierLabel?: string;
+    purposeLabel?: string;
+  } | null>(null);
 
   const blobUrlsRef = useRef<Set<string>>(new Set());
 
@@ -127,10 +135,24 @@ export function DashboardShell() {
     }, 25000);
     ws.onmessage = (evt) => {
       try {
-        const msg = JSON.parse(evt.data as string) as { type?: string };
+        const msg = JSON.parse(evt.data as string) as {
+          type?: string;
+          sessionId?: string;
+          requestedField?: string;
+          verifierLabel?: string;
+          purposeLabel?: string;
+        };
         if (msg.type === "VIEW_PING") {
           showToast("Live VIEW_PING — verifier opened your proof");
           loadLiveVault();
+        } else if (msg.type === "APPROVAL_REQUEST" && msg.sessionId) {
+          setPendingApproval({
+            sessionId: msg.sessionId,
+            requestedField: msg.requestedField || "Requested field",
+            verifierLabel: msg.verifierLabel,
+            purposeLabel: msg.purposeLabel,
+          });
+          showToast("Approval requested by verifier");
         }
       } catch {
         // ignore
@@ -252,6 +274,42 @@ export function DashboardShell() {
     }
   };
 
+  const handleRevokeAll = async () => {
+    setShares((prev) =>
+      prev.map((s) =>
+        s.status === "active"
+          ? { ...s, status: "revoked", expiresAtLabel: "Revoked" }
+          : s
+      )
+    );
+    await loadLiveVault();
+  };
+
+  const handleRespondApproval = async (
+    sessionId: string,
+    decision: "approve_once" | "deny"
+  ) => {
+    if (!user?.uid) return;
+    try {
+      await apiFetch(
+        `/api/sessions/${encodeURIComponent(sessionId)}/respond-approval`,
+        {
+          method: "POST",
+          body: JSON.stringify({ ownerId: user.uid, decision }),
+        }
+      );
+      setPendingApproval(null);
+      showToast(
+        decision === "approve_once"
+          ? "One-time approval granted"
+          : "Approval request denied"
+      );
+      loadLiveVault();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Response failed");
+    }
+  };
+
   const handleCopy = (label: string, value: string) => {
     navigator.clipboard?.writeText(value).catch(() => {});
     showToast(`Copied ${label}`);
@@ -305,12 +363,16 @@ export function DashboardShell() {
           onTierFilterChange={setTierFilter}
           onClearFilters={handleClearFilters}
           onOpenUpload={() => setUploadOpen(true)}
+          onOpenScan={() => setScanOpen(true)}
           onCloseUpload={() => setUploadOpen(false)}
           onSaveDocument={handleSaveDocument}
           onOpenViewer={(doc) => setViewerDoc(doc)}
           onCloseViewer={() => setViewerDoc(null)}
           onDeleteDocument={handleDeleteDocument}
           onRevokeShare={handleRevokeShare}
+          onRevokeAll={handleRevokeAll}
+          pendingApproval={pendingApproval}
+          onRespondApproval={handleRespondApproval}
           onCopy={handleCopy}
           onSignOut={handleSignOut}
           ownerId={user?.uid ?? ""}
@@ -332,18 +394,32 @@ export function DashboardShell() {
           onFormatFilterChange={setFormatFilter}
           onClearFilters={handleClearFilters}
           onOpenUpload={() => setUploadOpen(true)}
+          onOpenScan={() => setScanOpen(true)}
           onCloseUpload={() => setUploadOpen(false)}
           onSaveDocument={handleSaveDocument}
           onOpenViewer={(doc) => setViewerDoc(doc)}
           onCloseViewer={() => setViewerDoc(null)}
           onDeleteDocument={handleDeleteDocument}
           onRevokeShare={handleRevokeShare}
+          onRevokeAll={handleRevokeAll}
+          pendingApproval={pendingApproval}
+          onRespondApproval={handleRespondApproval}
           onCopy={handleCopy}
           onSignOut={handleSignOut}
           ownerId={user?.uid ?? ""}
           onRefresh={loadLiveVault}
         />
       </div>
+
+      <CameraScannerModal
+        open={scanOpen}
+        ownerId={user?.uid ?? ""}
+        onClose={() => setScanOpen(false)}
+        onSaved={() => {
+          showToast("Encrypted with AES-256-GCM");
+          loadLiveVault();
+        }}
+      />
     </>
   );
 }

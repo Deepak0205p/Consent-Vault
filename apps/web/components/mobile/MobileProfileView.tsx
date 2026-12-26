@@ -3,19 +3,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, CheckCircle2, Copy, Lock, LogOut } from "lucide-react";
-import type { UserProfileUI, VaultDocument } from "@/types/vault";
+import type { ShareSessionSummary, UserProfileUI, VaultDocument } from "@/types/vault";
 import { formatBytes, getInitials } from "@/lib/fileFormat";
 
 interface MobileProfileViewProps {
   profile: UserProfileUI;
   documents: VaultDocument[];
+  shares: ShareSessionSummary[];
   onCopy: (label: string, value: string) => void;
   onSignOut: () => void;
 }
 
+const TOTAL_BASE_CLAIMS = 5;
+
 export function MobileProfileView({
   profile,
   documents,
+  shares,
   onCopy,
   onSignOut,
 }: MobileProfileViewProps) {
@@ -27,6 +31,18 @@ export function MobileProfileView({
     100,
     Math.round((profile.storageUsedBytes / profile.storageQuotaBytes) * 100)
   );
+
+  const minimizationRate =
+    shares.length === 0
+      ? null
+      : Math.round(
+          shares.reduce((sum, s) => {
+            const disclosed = s.fieldsShared?.length ?? 0;
+            const total = Math.max(TOTAL_BASE_CLAIMS, disclosed);
+            const withheld = Math.max(0, total - disclosed);
+            return sum + (withheld / total) * 100;
+          }, 0) / shares.length
+        );
 
   const handleCopy = (key: string, label: string, value: string) => {
     onCopy(label, value);
@@ -121,6 +137,20 @@ export function MobileProfileView({
             style={{ width: `${Math.max(usedPct, 2)}%` }}
           />
         </div>
+      </section>
+
+      <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-[#0F172A]">
+            Minimization Rate
+          </span>
+          <span className="rounded-full bg-[#F0FDFA] px-2 py-0.5 text-[11px] font-medium text-[#0F766E]">
+            {shares.length} {shares.length === 1 ? "share" : "shares"}
+          </span>
+        </div>
+        <p className="text-2xl font-semibold tracking-tight text-[#0F766E] tabular-nums">
+          {minimizationRate === null ? "—" : `${minimizationRate}%`}
+        </p>
       </section>
 
       <section className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-3 text-sm text-[#475569]">

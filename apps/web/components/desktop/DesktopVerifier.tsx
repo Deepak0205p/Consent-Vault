@@ -22,10 +22,13 @@ interface MetaResponse {
 
 interface ClaimResponse {
   sessionId: string;
+  watermarkCode?: string;
   purpose: string;
   verifierName: string;
   allowedFields: string[];
-  predicate: unknown;
+  disclosedFields?: string[];
+  withheldFields?: string[];
+  predicate: { status?: string; field?: string } | null;
   viewsUsed: number;
   maxViews: number;
   expiresAt: number;
@@ -52,6 +55,10 @@ export function DesktopVerifier() {
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState(false);
   const [remainingSec, setRemainingSec] = useState(0);
+  const [approvalState, setApprovalState] = useState<
+    "idle" | "pending" | "approved_once" | "denied"
+  >("idle");
+  const [unlockedField, setUnlockedField] = useState<string | null>(null);
 
   const loadMeta = useCallback(async (tok: string) => {
     if (!tok) {
@@ -116,7 +123,20 @@ export function DesktopVerifier() {
     }, 25000);
     ws.onmessage = (evt) => {
       try {
-        const msg = JSON.parse(evt.data as string) as { type?: string };
+        const msg = JSON.parse(evt.data as string) as {
+          type?: string;
+          approvalStatus?: string;
+          unlockedField?: string | null;
+        };
+        if (msg.type === "APPROVAL_RESULT") {
+          if (msg.approvalStatus === "approved_once") {
+            setApprovalState("approved_once");
+            setUnlockedField(msg.unlockedField ?? null);
+          } else if (msg.approvalStatus === "denied") {
+            setApprovalState("denied");
+          }
+          return;
+        }
         if (msg.type === "REVOKE_NOW") {
           setClaim(null);
           setMeta(null);
@@ -189,9 +209,10 @@ export function DesktopVerifier() {
       {claim && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center overflow-hidden opacity-[0.06]"
+          className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center overflow-hidden opacity-[0.07]"
         >
           <p className="rotate-[-28deg] whitespace-nowrap font-mono text-2xl font-bold text-[#0F172A]">
+            {claim.watermarkCode ? `${claim.watermarkCode} | ` : ""}
             {claim.verifierName} | {claim.sessionId} |{" "}
             {new Date(claim.claimedAt).toISOString()} | {claim.purpose}
           </p>
@@ -272,6 +293,90 @@ export function DesktopVerifier() {
                 </div>
               ))}
             </div>
+
+            {(() => {
+              const disclosed = claim.disclosedFields ?? claim.allowedFields;
+              const withheld = claim.withheldFields ?? [];
+              const total = disclosed.length + withheld.length;
+              const pct = total > 0 ? Math.round((withheld.length / total) * 100) : 0;
+              const disclosedPct = total > 0 ? 100 - pct : 0;
+              if (withheld.length === 0) return null;
+              return (
+                <div className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] p-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-[#0F766E]">
+                    {withheld.length} sensitive fields kept private · {pct}% less PII shared
+                  </p>
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-white">
+                    <div
+                      className="bg-[#2563EB]"
+                      style={{ width: `${disclosedPct}%` }}
+                    />
+                    <div
+                      className="bg-[#0F766E]"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {withheld.map((f) => (
+                      <span
+                        key={f}
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#0F766E] border border-[#99F6E4]"
+                      >
+                        <Lock className="h-2.5 w-2.5" />
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {claim.predicate?.status === "INCONCLUSIVE" && (
+              <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-2.5">
+                <p className="text-xs font-medium text-[#0F172A]">
+                  Boundary overlap detected — owner approval required.
+                </p>
+                {approvalState === "idle" && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setApprovalState("pending");
+                      try {
+                        await apiFetch(
+                          `/api/v/${encodeURIComponent(token)}/request-approval`,
+                          {
+                            method: "POST",
+                            body: JSON.stringify({
+                              requestedField: claim.predicate?.field ?? "exact_value",
+                            }),
+                          }
+                        );
+                      } catch {
+                        setApprovalState("idle");
+                      }
+                    }}
+                    className="h-9 rounded-lg bg-[#2563EB] px-3.5 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    Request One-Time Approval
+                  </button>
+                )}
+                {approvalState === "pending" && (
+                  <p className="text-xs text-[#2563EB] font-medium">
+                    Waiting for owner decision...
+                  </p>
+                )}
+                {approvalState === "approved_once" && (
+                  <p className="text-xs font-medium text-[#0F766E]">
+                    Approved once: unlocked {unlockedField ?? "requested field"}.
+                  </p>
+                )}
+                {approvalState === "denied" && (
+                  <p className="text-xs font-medium text-[#DC2626]">
+                    Approval denied by owner.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         ) : null}
       </div>

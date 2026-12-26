@@ -3,11 +3,13 @@
 import Link from "next/link";
 import {
   BadgeCheck,
+  Camera,
   CheckCircle2,
   FolderLock,
   Link2,
   LogOut,
   Plus,
+  ScanLine,
   Search,
   ShieldCheck,
   UserCircle2,
@@ -47,12 +49,24 @@ interface DesktopDashboardProps {
   onTierFilterChange: (t: "all" | TrustTier) => void;
   onClearFilters: () => void;
   onOpenUpload: () => void;
+  onOpenScan: () => void;
   onCloseUpload: () => void;
   onSaveDocument: (doc: VaultDocument) => void;
   onOpenViewer: (doc: VaultDocument) => void;
   onCloseViewer: () => void;
   onDeleteDocument: (docId: string) => void;
   onRevokeShare: (shareId: string) => void;
+  onRevokeAll: () => Promise<void> | void;
+  pendingApproval: {
+    sessionId: string;
+    requestedField: string;
+    verifierLabel?: string;
+    purposeLabel?: string;
+  } | null;
+  onRespondApproval: (
+    sessionId: string,
+    decision: "approve_once" | "deny"
+  ) => void;
   onCopy: (label: string, value: string) => void;
   onSignOut: () => void;
   ownerId: string;
@@ -87,7 +101,7 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
             </span>
           </div>
 
-          <div className="px-4 pb-2 pt-4">
+          <div className="space-y-2 px-4 pb-2 pt-4">
             <button
               type="button"
               onClick={props.onOpenUpload}
@@ -95,6 +109,14 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
             >
               <Plus className="h-4 w-4" />
               Upload Document
+            </button>
+            <button
+              type="button"
+              onClick={props.onOpenScan}
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] text-xs font-semibold text-[#0F766E] transition-colors hover:bg-[#CCFBF1]"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              Scan Document
             </button>
           </div>
 
@@ -160,6 +182,14 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
               <UserCircle2 className="h-4 w-4" />
               Profile
             </button>
+
+            <Link
+              href="/qr-xray"
+              className="flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+            >
+              <ScanLine className="h-4 w-4" />
+              QR X-Ray
+            </Link>
           </nav>
         </div>
 
@@ -250,12 +280,15 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
               onClearFilters={props.onClearFilters}
               onOpenViewer={props.onOpenViewer}
               onOpenUpload={props.onOpenUpload}
+              onOpenScan={props.onOpenScan}
               onDelete={props.onDeleteDocument}
             />
           ) : activeTab === "shares" ? (
             <DesktopSharesTab
               shares={shares}
+              ownerId={props.ownerId}
               onRevoke={props.onRevokeShare}
+              onRevokeAll={props.onRevokeAll}
             />
           ) : activeTab === "issuer" ? (
             <DesktopIssuerStudio
@@ -267,6 +300,7 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
             <DesktopProfileView
               profile={profile}
               documents={documents}
+              shares={shares}
               onCopy={props.onCopy}
               onSignOut={props.onSignOut}
             />
@@ -286,6 +320,58 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
         onDelete={props.onDeleteDocument}
         onCopy={props.onCopy}
       />
+
+      {props.pendingApproval && (
+        <div
+          role="dialog"
+          aria-label="Approval request"
+          className="fixed bottom-20 right-6 z-50 w-[340px] rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xl"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#0F766E]">
+            Approval Request
+          </p>
+          <p className="mt-1 text-sm font-semibold text-[#0F172A]">
+            {props.pendingApproval.requestedField}
+          </p>
+          {(props.pendingApproval.verifierLabel ||
+            props.pendingApproval.purposeLabel) && (
+            <p className="mt-1 text-xs text-[#64748B]">
+              {[
+                props.pendingApproval.verifierLabel,
+                props.pendingApproval.purposeLabel,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                props.onRespondApproval(
+                  props.pendingApproval!.sessionId,
+                  "approve_once"
+                )
+              }
+              className="flex-1 rounded-lg bg-[#0F766E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#115E59]"
+            >
+              Approve Once
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                props.onRespondApproval(
+                  props.pendingApproval!.sessionId,
+                  "deny"
+                )
+              }
+              className="flex-1 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+            >
+              Deny
+            </button>
+          </div>
+        </div>
+      )}
 
       {props.toast && (
         <div

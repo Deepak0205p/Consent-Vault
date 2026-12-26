@@ -1,41 +1,59 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Download, FileJson, Printer, ShieldAlert } from "lucide-react";
+import { BadgeCheck, FileJson, Search, ShieldAlert } from "lucide-react";
 import type { ShareSessionSummary } from "@/types/vault";
 import { apiFetch } from "@/src/lib/api";
+import { DesktopReceiptModal, type ReceiptPayload } from "./DesktopReceiptModal";
 
 interface DesktopSharesTabProps {
   shares: ShareSessionSummary[];
   onRevoke: (shareId: string) => void;
+  ownerId?: string;
+  onRevokeAll?: () => Promise<void> | void;
 }
 
 interface AuditVerifyResult {
   valid: boolean;
   totalEvents: number;
+  checkedCount?: number;
   brokenAtSeq: number | null;
   headHash: string;
 }
 
-interface ReceiptData {
-  receiptVersion: string;
-  sessionId: string;
-  docId: string | null;
-  purpose: string;
-  verifierName: string;
-  fieldsDisclosed: string[];
-  viewsUsed: number;
-  maxViews: number;
-  createdAt: number;
-  expiresAt: number;
-  revokedAt: number | null;
+interface TraceResult {
+  found: boolean;
+  watermarkCode?: string;
+  docTitle?: string;
+  verifierLabel?: string;
+  purposeLabel?: string;
+  status?: string;
+  viewsUsed?: number;
+  maxViews?: number;
+  createdAt?: number;
+  revokedAt?: number | null;
+  auditHeadHash?: string;
 }
 
-export function DesktopSharesTab({ shares, onRevoke }: DesktopSharesTabProps) {
+export function DesktopSharesTab({
+  shares,
+  onRevoke,
+  ownerId = "demo-deepak-rgpv",
+  onRevokeAll,
+}: DesktopSharesTabProps) {
   const [audit, setAudit] = useState<AuditVerifyResult | null>(null);
   const [checkingAudit, setCheckingAudit] = useState(false);
-  const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptPayload | null>(null);
   const [receiptError, setReceiptError] = useState<string | null>(null);
+  const [confirmPanic, setConfirmPanic] = useState(false);
+  const [revokingAll, setRevokingAll] = useState(false);
+  const [panicToast, setPanicToast] = useState<string | null>(null);
+  const [traceCode, setTraceCode] = useState("");
+  const [tracing, setTracing] = useState(false);
+  const [traceResult, setTraceResult] = useState<TraceResult | null>(null);
+  const [traceNotFound, setTraceNotFound] = useState(false);
+
+  const activeCount = shares.filter((s) => s.status === "active").length;
 
   const handleVerifyAudit = async () => {
     setCheckingAudit(true);
@@ -46,6 +64,7 @@ export function DesktopSharesTab({ shares, onRevoke }: DesktopSharesTabProps) {
       setAudit({
         valid: false,
         totalEvents: 0,
+        checkedCount: 0,
         brokenAtSeq: null,
         headHash: "",
       });
@@ -57,8 +76,8 @@ export function DesktopSharesTab({ shares, onRevoke }: DesktopSharesTabProps) {
   const handleOpenReceipt = async (shareId: string) => {
     setReceiptError(null);
     try {
-      const data = await apiFetch<ReceiptData>(
-        `/api/sessions/${encodeURIComponent(shareId)}/receipt`
+      const data = await apiFetch<ReceiptPayload>(
+        `/api/sessions/${encodeURIComponent(shareId)}/receipt?ownerId=${encodeURIComponent(ownerId)}`
       );
       setReceipt(data);
     } catch (err) {
@@ -68,17 +87,46 @@ export function DesktopSharesTab({ shares, onRevoke }: DesktopSharesTabProps) {
     }
   };
 
-  const handleDownloadJson = () => {
-    if (!receipt) return;
-    const blob = new Blob([JSON.stringify(receipt, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `consent-receipt-${receipt.sessionId}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const handleConfirmPanic = async () => {
+    setRevokingAll(true);
+    try {
+      const res = await apiFetch<{ revokedCount: number }>("/api/sessions/revoke-all", {
+        method: "POST",
+        body: JSON.stringify({ ownerId }),
+      });
+      setConfirmPanic(false);
+      setPanicToast(`Revoked ${res.revokedCount} active links`);
+      setTimeout(() => setPanicToast(null), 4000);
+      if (onRevokeAll) await onRevokeAll();
+    } catch (err) {
+      setReceiptError(
+        err instanceof Error ? err.message : "Panic revoke failed."
+      );
+    } finally {
+      setRevokingAll(false);
+    }
+  };
+
+  const handleTrace = async () => {
+    const code = traceCode.trim().toUpperCase();
+    if (!code) return;
+    setTracing(true);
+    setTraceNotFound(false);
+    setTraceResult(null);
+    try {
+      const res = await apiFetch<TraceResult>(
+        `/api/audit/trace?code=${encodeURIComponent(code)}&ownerId=${encodeURIComponent(ownerId)}`
+      );
+      if (res.found) {
+        setTraceResult(res);
+      } else {
+        setTraceNotFound(true);
+      }
+    } catch {
+      setTraceNotFound(true);
+    } finally {
+      setTracing(false);
+    }
   };
 
   return (
@@ -117,7 +165,104 @@ export function DesktopSharesTab({ shares, onRevoke }: DesktopSharesTabProps) {
             head: {audit.headHash}
           </span>
         )}
+        {activeCount > 0 && (
+          <div className="flex items-center gap-2">
+            {confirmPanic ? (
+              <>
+                <button
+                  type="button"
+                  disabled={revokingAll}
+                  onClick={handleConfirmPanic}
+                  className="h-9 rounded-lg bg-[#DC2626] px-3.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {revokingAll ? "Revoking..." : "Confirm Kill All"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmPanic(false)}
+                  className="h-9 rounded-lg border border-[#CBD5E1] px-3 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmPanic(true)}
+                className="h-9 rounded-lg border border-[#FCA5A5] bg-white px-3.5 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
+              >
+                Revoke All ({activeCount})
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {panicToast && (
+        <div className="rounded-lg bg-[#0F172A] px-4 py-2.5 text-xs font-medium text-white">
+          {panicToast}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3">
+        <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+          <input
+            type="text"
+            value={traceCode}
+            onChange={(e) => setTraceCode(e.target.value)}
+            placeholder="Trace Watermark ID (CV-XXXXXX)"
+            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white pl-8 pr-3 font-mono text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          disabled={tracing || !traceCode.trim()}
+          onClick={handleTrace}
+          className="h-9 rounded-lg bg-[#2563EB] px-3.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        >
+          {tracing ? "Tracing..." : "Trace"}
+        </button>
+        {traceNotFound && (
+          <span className="text-xs font-medium text-[#DC2626]">
+            No matching session found
+          </span>
+        )}
+      </div>
+
+      {traceResult && (
+        <div className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] p-4 text-xs text-[#0F172A]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono font-semibold text-[#0F766E]">
+              {traceResult.watermarkCode}
+            </span>
+            <span className="rounded-full bg-white px-2.5 py-0.5 font-medium capitalize text-[#0F766E] border border-[#99F6E4]">
+              {traceResult.status}
+            </span>
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-3">
+            <div>
+              <span className="text-[#64748B]">Verifier</span>
+              <p className="font-medium">{traceResult.verifierLabel}</p>
+            </div>
+            <div>
+              <span className="text-[#64748B]">Purpose</span>
+              <p className="font-medium">{traceResult.purposeLabel}</p>
+            </div>
+            <div>
+              <span className="text-[#64748B]">Views</span>
+              <p className="font-medium tabular-nums">
+                {traceResult.viewsUsed}/{traceResult.maxViews}
+              </p>
+            </div>
+          </div>
+          {traceResult.auditHeadHash && (
+            <p className="mt-2 truncate font-mono text-[11px] text-[#64748B]">
+              audit_head: {traceResult.auditHeadHash}
+            </p>
+          )}
+        </div>
+      )}
 
       {receiptError && (
         <p role="alert" className="text-xs font-medium text-[#DC2626]">
@@ -198,41 +343,7 @@ export function DesktopSharesTab({ shares, onRevoke }: DesktopSharesTabProps) {
       )}
 
       {receipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-6 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl">
-            <h3 className="text-base font-semibold text-[#0F172A]">
-              DPDP Rule 3 Consent Receipt
-            </h3>
-            <pre className="mt-4 max-h-72 overflow-auto rounded-xl bg-[#0F172A] p-4 font-mono text-[11px] text-slate-100">
-              {JSON.stringify(receipt, null, 2)}
-            </pre>
-            <div className="mt-5 flex items-center justify-end gap-2 print:hidden">
-              <button
-                type="button"
-                onClick={handleDownloadJson}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-xs font-medium text-white"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download JSON
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] px-3.5 text-xs font-medium text-[#0F172A]"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                Print / Save PDF
-              </button>
-              <button
-                type="button"
-                onClick={() => setReceipt(null)}
-                className="h-9 rounded-lg border border-[#E2E8F0] px-3.5 text-xs font-medium text-[#475569]"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <DesktopReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
       )}
     </div>
   );
