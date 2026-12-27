@@ -3,6 +3,18 @@ export interface Env {
   SESSION_ROOM: DurableObjectNamespace;
   GEMINI_API_KEY?: string;
   FIREBASE_PROJECT_ID?: string;
+  VAULT_KEK?: string;
+}
+
+export interface StoredVaultPayload {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  format?: 'pdf' | 'image' | 'json' | 'text' | 'other';
+  textContent?: string;
+  scanBase64?: string;
+  extractedFields?: Record<string, string>;
+  qrStripped?: boolean;
 }
 
 export type PurposeType = 'internship' | 'pg_room' | 'hackathon' | 'custom';

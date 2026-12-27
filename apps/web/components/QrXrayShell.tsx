@@ -14,7 +14,6 @@ import {
   drawCompositeCanvas,
   getRectFromQrLocation,
   loadImage,
-  renderSampleCardToCanvas,
   scanCanvasForQr,
   type QrScanResult,
   type Rect,
@@ -35,7 +34,7 @@ export function QrXrayShell() {
   }>({ dragging: false, offsetX: 0, offsetY: 0 });
 
   const [isDesktop, setIsDesktop] = useState(true);
-  const [sourceType, setSourceType] = useState<"sample" | "upload">("sample");
+  const [sourceType, setSourceType] = useState<"sample" | "upload">("upload");
   const [mode, setMode] = useState<"blur" | "clean">("blur");
   const [blurEnabled, setBlurEnabled] = useState(true);
   const [blurRect, setBlurRect] = useState<Rect>(DEFAULT_BLUR_RECT);
@@ -92,24 +91,21 @@ export function QrXrayShell() {
   );
 
   const loadSampleCard = useCallback(async () => {
-    const target = getActiveCanvas();
-    if (!target) return;
     setUploadError(null);
-    setSourceType("sample");
-    const base = await renderSampleCardToCanvas(target);
-    baseCanvasRef.current = base;
-    setBlurRect(DEFAULT_BLUR_RECT);
-    setBlurEnabled(true);
+    baseCanvasRef.current = null;
+    setScanResult(null);
     setQrStripped(false);
-    setStripRect(DEFAULT_QR_RECT);
+    setBlurEnabled(false);
     setMode("blur");
-    redrawAndScan(true, DEFAULT_BLUR_RECT, false, DEFAULT_QR_RECT);
-  }, [getActiveCanvas, redrawAndScan]);
+    const target = getActiveCanvas();
+    if (target) {
+      const ctx = target.getContext("2d");
+      ctx?.clearRect(0, 0, target.width, target.height);
+    }
+  }, [getActiveCanvas]);
 
   useEffect(() => {
-    if (!baseCanvasRef.current) {
-      void loadSampleCard();
-    } else {
+    if (baseCanvasRef.current) {
       redrawAndScan(blurEnabled, blurRect, qrStripped, stripRect);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

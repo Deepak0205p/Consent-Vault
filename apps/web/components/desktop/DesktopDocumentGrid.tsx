@@ -39,9 +39,6 @@ const FORMAT_CHIPS: { value: "all" | DocFormat; label: string }[] = [
   { value: "all", label: "All" },
   { value: "pdf", label: "PDF" },
   { value: "image", label: "Images" },
-  { value: "json", label: "SD-JWT / JSON" },
-  { value: "text", label: "Text" },
-  { value: "other", label: "Other" },
 ];
 
 export function DesktopDocumentGrid({
@@ -85,19 +82,6 @@ export function DesktopDocumentGrid({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <select
-            aria-label="Filter by trust tier"
-            value={tierFilter}
-            onChange={(e) =>
-              onTierFilterChange(e.target.value as "all" | TrustTier)
-            }
-            className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#0F172A] outline-none focus:border-[#2563EB]"
-          >
-            <option value="all">All Tiers</option>
-            <option value="tier2_signed">Tier 2 Signed</option>
-            <option value="tier1_self">Tier 1 Self</option>
-          </select>
-
           <div className="flex items-center rounded-lg border border-[#E2E8F0] bg-white p-0.5">
             <button
               type="button"
@@ -169,89 +153,95 @@ export function DesktopDocumentGrid({
                 key={doc.id}
                 className="flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-colors hover:border-[#CBD5E1]"
               >
-                <div className="relative flex h-36 items-center justify-center overflow-hidden border-b border-[#E2E8F0] bg-[#F1F5F9]">
-                  {doc.format === "image" && doc.previewUrl ? (
-                    <img
-                      src={doc.previewUrl}
-                      alt={doc.title}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : doc.format === "pdf" ? (
-                    <div className="flex h-24 w-20 flex-col justify-between rounded-md border border-[#CBD5E1] bg-white p-2.5 shadow-sm">
-                      <div className="space-y-1.5">
-                        <div className="h-1.5 w-10 rounded bg-[#0F172A]" />
-                        <div className="h-1 w-full rounded bg-[#CBD5E1]" />
-                        <div className="h-1 w-4/5 rounded bg-[#CBD5E1]" />
-                        <div className="h-1 w-3/5 rounded bg-[#CBD5E1]" />
+                <button
+                  type="button"
+                  onClick={() => onOpenViewer(doc)}
+                  className="flex flex-1 flex-col text-left focus-visible:outline-none"
+                >
+                  <div className="relative flex h-36 w-full items-center justify-center overflow-hidden border-b border-[#E2E8F0] bg-[#F1F5F9]">
+                    {doc.format === "image" && doc.previewUrl ? (
+                      <img
+                        src={doc.previewUrl}
+                        alt={doc.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : doc.format === "pdf" ? (
+                      <div className="flex h-24 w-20 flex-col justify-between rounded-md border border-[#CBD5E1] bg-white p-2.5 shadow-sm">
+                        <div className="space-y-1.5">
+                          <div className="h-1.5 w-10 rounded bg-[#0F172A]" />
+                          <div className="h-1 w-full rounded bg-[#CBD5E1]" />
+                          <div className="h-1 w-4/5 rounded bg-[#CBD5E1]" />
+                          <div className="h-1 w-3/5 rounded bg-[#CBD5E1]" />
+                        </div>
+                        <span className="self-start rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
+                          PDF
+                        </span>
                       </div>
-                      <span className="self-start rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold text-[#1D4ED8]">
-                        PDF
-                      </span>
-                    </div>
-                  ) : doc.format === "json" ? (
-                    <pre className="h-full w-full overflow-hidden bg-[#0F172A] p-4 font-mono text-[11px] tabular-nums leading-relaxed text-slate-300">
+                    ) : doc.format === "json" ? (
+                      <pre className="h-full w-full overflow-hidden bg-[#0F172A] p-4 font-mono text-[11px] tabular-nums leading-relaxed text-slate-300">
 {`{
   "typ": "sd+jwt",
   "_sd_alg": "sha-256",
   "cgpa_band": [80, 84]
 }`}
-                    </pre>
-                  ) : doc.format === "text" ? (
-                    <div className="h-full w-full bg-white p-4 font-mono text-[11px] tabular-nums leading-relaxed text-[#475569]">
-                      <p className="line-clamp-5 whitespace-pre-wrap">
-                        {doc.textContent}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-1.5 text-[#475569]">
-                      <File className="h-8 w-8 text-[#64748B]" />
-                      <span className="text-[11px] font-semibold uppercase tracking-wide">
-                        {doc.fileName.split(".").pop() || "FILE"}
-                      </span>
-                    </div>
-                  )}
-
-                  <span
-                    className={`absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                      doc.trustTier === "tier2_signed"
-                        ? "bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4]"
-                        : "bg-white text-[#475569] border border-[#E2E8F0]"
-                    }`}
-                  >
-                    {doc.trustTier === "tier2_signed" && (
-                      <BadgeCheck className="h-3 w-3" />
+                      </pre>
+                    ) : doc.format === "text" ? (
+                      <div className="h-full w-full bg-white p-4 font-mono text-[11px] tabular-nums leading-relaxed text-[#475569]">
+                        <p className="line-clamp-5 whitespace-pre-wrap">
+                          {doc.textContent}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-1.5 text-[#475569]">
+                        <File className="h-8 w-8 text-[#64748B]" />
+                        <span className="text-[11px] font-semibold uppercase tracking-wide">
+                          {doc.fileName.split(".").pop() || "FILE"}
+                        </span>
+                      </div>
                     )}
-                    {doc.trustTier === "tier2_signed" ? "Signed" : "Self"}
-                  </span>
-                </div>
 
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <h3 className="truncate text-sm font-semibold text-[#0F172A]">
-                    {doc.title}
-                  </h3>
-                  <p className="truncate text-xs text-[#64748B]">
-                    {doc.fileName} · {formatBytes(doc.sizeBytes)} ·{" "}
-                    {formatDateShort(doc.uploadedAt)}
-                  </p>
-                  <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
                     <span
-                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                      className={`absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        doc.trustTier === "tier2_signed"
+                          ? "bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4]"
+                          : "bg-white text-[#475569] border border-[#E2E8F0]"
+                      }`}
                     >
-                      {meta.label}
+                      {doc.trustTier === "tier2_signed" && (
+                        <BadgeCheck className="h-3 w-3" />
+                      )}
+                      {doc.trustTier === "tier2_signed" ? "Signed" : "Self"}
                     </span>
-                    {doc.qrStripped && (
-                      <span className="inline-flex items-center rounded-md border border-[#99F6E4] bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-medium text-[#0F766E]">
-                        QR Stripped
-                      </span>
-                    )}
-                    {doc.activeSharesCount > 0 && (
-                      <span className="text-[11px] text-[#64748B]">
-                        {doc.activeSharesCount}{" "}
-                        {doc.activeSharesCount === 1 ? "share" : "shares"}
-                      </span>
-                    )}
                   </div>
-                </div>
+
+                  <div className="flex w-full flex-1 flex-col gap-2 p-4">
+                    <h3 className="truncate text-sm font-semibold text-[#0F172A]">
+                      {doc.title}
+                    </h3>
+                    <p className="truncate text-xs text-[#64748B]">
+                      {doc.fileName} · {formatBytes(doc.sizeBytes)} ·{" "}
+                      {formatDateShort(doc.uploadedAt)}
+                    </p>
+                    <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+                      <span
+                        className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                      >
+                        {meta.label}
+                      </span>
+                      {doc.qrStripped && (
+                        <span className="inline-flex items-center rounded-md border border-[#99F6E4] bg-[#F0FDFA] px-1.5 py-0.5 text-[10px] font-medium text-[#0F766E]">
+                          QR Stripped
+                        </span>
+                      )}
+                      {doc.activeSharesCount > 0 && (
+                        <span className="text-[11px] text-[#64748B]">
+                          {doc.activeSharesCount}{" "}
+                          {doc.activeSharesCount === 1 ? "share" : "shares"}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
 
                 <div className="flex items-center justify-between gap-2 border-t border-[#F1F5F9] px-4 py-2.5">
                   <button
@@ -336,8 +326,14 @@ export function DesktopDocumentGrid({
                     className="transition-colors hover:bg-[#F8FAFC]"
                   >
                     <td className="px-4 py-3">
-                      <p className="font-medium text-[#0F172A]">{doc.title}</p>
-                      <p className="text-xs text-[#64748B]">{doc.fileName}</p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenViewer(doc)}
+                        className="text-left hover:underline"
+                      >
+                        <p className="font-medium text-[#0F172A]">{doc.title}</p>
+                        <p className="text-xs text-[#64748B]">{doc.fileName}</p>
+                      </button>
                     </td>
                     <td className="px-4 py-3">
                       <span

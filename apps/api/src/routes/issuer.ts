@@ -6,8 +6,14 @@ import {
   signSelectiveCredential,
   verifySelectivePresentation,
 } from '../crypto/sdJwt';
-import { encryptVaultPayload, generateVaultKey } from '../crypto/vaultCrypto';
+import {
+  encryptVaultPayload,
+  generateDocAddress,
+  generateVaultKey,
+  wrapVaultKey,
+} from '../crypto/vaultCrypto';
 import { requireFirebaseAuth, type AuthVariables } from '../middleware/auth';
+import { ensureVaultSchemaAndAddresses } from './vault';
 
 export const issuerRouter = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
@@ -47,6 +53,8 @@ issuerRouter.post('/issuer/sign', requireFirebaseAuth, async (c) => {
   }
 
   const ownerId = c.get('authUid');
+  const accountAddress = await ensureVaultSchemaAndAddresses(c.env.DB, ownerId);
+
   const minScaled =
     typeof body.cgpaMinScaled === 'number' && Number.isInteger(body.cgpaMinScaled)
       ? body.cgpaMinScaled
@@ -70,6 +78,7 @@ issuerRouter.post('/issuer/sign', requireFirebaseAuth, async (c) => {
       : DEMO_CREDENTIAL_CLAIMS;
 
   const docId = `doc_${crypto.randomUUID()}`;
+  const docAddress = generateDocAddress();
   const { publicKey, privateKey, publicJwk } = await generateIssuerKeys();
   const signed = await signSelectiveCredential(claims, privateKey, {
     issuer: 'did:demo:rgpv-issuer',
@@ -83,18 +92,22 @@ issuerRouter.post('/issuer/sign', requireFirebaseAuth, async (c) => {
   );
   const publicKeyB64u = bytesToBase64Url(rawPub);
 
+  const claimsJson = JSON.stringify(claims);
+  const fileName = `${docId}.json`;
+  const mimeType = 'application/json';
+  const sizeBytes = new TextEncoder().encode(claimsJson).byteLength;
+
   const vaultKey = await generateVaultKey();
-  const encrypted = await encryptVaultPayload(
-    JSON.stringify(claims),
-    vaultKey,
-    docId,
-    ownerId
-  );
+  const encrypted = await encryptVaultPayload(claimsJson, vaultKey, docId, ownerId);
+  const wrappedKeyB64 = await wrapVaultKey(vaultKey, c.env, docId, ownerId);
 
   const now = Date.now();
   await c.env.DB.prepare(
-    `INSERT INTO vault_documents (id, owner_id, doc_type, title, ciphertext_b64, nonce_b64, aad, sd_jwt, issuer_jwk_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO vault_documents (
+       id, owner_id, doc_type, title, ciphertext_b64, nonce_b64, aad,
+       sd_jwt, issuer_jwk_json, doc_address, wrapped_key_b64,
+       file_name, mime_type, size_bytes, created_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       docId,
@@ -106,6 +119,11 @@ issuerRouter.post('/issuer/sign', requireFirebaseAuth, async (c) => {
       encrypted.aad,
       signed.sdJwt,
       JSON.stringify(publicJwk),
+      docAddress,
+      wrappedKeyB64,
+      fileName,
+      mimeType,
+      sizeBytes,
       now
     )
     .run();
@@ -113,6 +131,10 @@ issuerRouter.post('/issuer/sign', requireFirebaseAuth, async (c) => {
   return c.json(
     {
       docId,
+      viewerAddress: `${accountAddress}.${docAddress}`,
+      fileName,
+      mimeType,
+      sizeBytes,
       trustTier: 'tier2_signed',
       publicKeyB64u,
       publicJwk,

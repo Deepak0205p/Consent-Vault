@@ -1,8 +1,70 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { Hono } from 'hono';
 import { sessionsRouter } from '../src/routes/sessions';
+import { bytesToBase64Url, encodeJsonBase64Url } from '../src/crypto/sdJwt';
 import type { Env } from '../src/types';
 import { GENESIS_HASH } from '../src/services/auditChain';
+
+const GOOGLE_JWK_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+const TEST_PROJECT_ID = 'consentvault-test-project';
+const TEST_KID = 'test-features-rs256-kid-1';
+
+let signingKey: CryptoKey;
+let publicJwk: JsonWebKey & { kid?: string };
+const originalFetch = globalThis.fetch;
+
+async function signTestFirebaseJwt(uid: string): Promise<string> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const headerB64 = encodeJsonBase64Url({ alg: 'RS256', typ: 'JWT', kid: TEST_KID });
+  const payloadB64 = encodeJsonBase64Url({
+    iss: `https://securetoken.google.com/${TEST_PROJECT_ID}`,
+    aud: TEST_PROJECT_ID,
+    sub: uid,
+    iat: nowSec - 10,
+    exp: nowSec + 3600,
+  });
+  const sigBuf = await crypto.subtle.sign(
+    { name: 'RSASSA-PKCS1-v1_5' },
+    signingKey,
+    new TextEncoder().encode(`${headerB64}.${payloadB64}`)
+  );
+  return `${headerB64}.${payloadB64}.${bytesToBase64Url(new Uint8Array(sigBuf))}`;
+}
+
+beforeAll(async () => {
+  const keyPair = (await crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify']
+  )) as CryptoKeyPair;
+  signingKey = keyPair.privateKey;
+  publicJwk = (await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey;
+  publicJwk.kid = TEST_KID;
+
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (url === GOOGLE_JWK_URL) {
+      return new Response(JSON.stringify({ keys: [publicJwk] }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+    return originalFetch(input, init);
+  });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
 
 const app = new Hono<{ Bindings: Env }>();
 app.route('/api', sessionsRouter);
@@ -132,6 +194,11 @@ function createMockEnv() {
             }
             return null;
           }
+          if (normalized.includes('FROM share_sessions WHERE id = ? AND owner_id = ?')) {
+            const [id, ownerId] = this.args as [string, string];
+            const s = sessions.get(id);
+            return s && s.owner_id === ownerId ? { ...s } : null;
+          }
           if (normalized.includes('FROM share_sessions WHERE id = ?')) {
             const [id] = this.args as [string];
             const s = sessions.get(id);
@@ -189,7 +256,11 @@ function createMockEnv() {
   };
 
   return {
-    env: { DB: mockDb as unknown as D1Database, SESSION_ROOM: mockDO as unknown as DurableObjectNamespace } as Env,
+    env: {
+      DB: mockDb as unknown as D1Database,
+      SESSION_ROOM: mockDO as unknown as DurableObjectNamespace,
+      FIREBASE_PROJECT_ID: TEST_PROJECT_ID,
+    } as Env,
     sessions,
     auditEvents,
     broadcasts,
@@ -199,12 +270,16 @@ function createMockEnv() {
 describe('ConsentVault 5 Differentiating Features', () => {
   it('Feature 2: request-approval -> approve_once and deny flow', async () => {
     const { env, broadcasts } = createMockEnv();
+    const owner1Token = await signTestFirebaseJwt('owner-1');
+    const otherOwnerToken = await signTestFirebaseJwt('other-owner');
 
     const createRes = await app.request('/api/sessions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${owner1Token}`,
+      },
       body: JSON.stringify({
-        ownerId: 'owner-1',
         purpose: 'internship',
         verifierName: 'Acme HR',
         allowedFields: ['name', 'cgpa'],
@@ -225,8 +300,11 @@ describe('ConsentVault 5 Differentiating Features', () => {
 
     const approveRes = await app.request(`/api/sessions/${created.sessionId}/respond-approval`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: 'owner-1', decision: 'approve_once' }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${owner1Token}`,
+      },
+      body: JSON.stringify({ decision: 'approve_once' }),
     }, env);
     expect(approveRes.status).toBe(200);
     const approveJson = (await approveRes.json()) as { approvalStatus: string; unlockedField: string };
@@ -235,31 +313,44 @@ describe('ConsentVault 5 Differentiating Features', () => {
 
     const crossOwnerRes = await app.request(`/api/sessions/${created.sessionId}/respond-approval`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: 'other-owner', decision: 'deny' }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${otherOwnerToken}`,
+      },
+      body: JSON.stringify({ decision: 'deny' }),
     }, env);
     expect(crossOwnerRes.status).toBe(404);
   });
 
   it('Feature 3: revoke-all flips all active sessions to HTTP 403', async () => {
     const { env } = createMockEnv();
+    const panicToken = await signTestFirebaseJwt('owner-panic');
 
     const s1 = (await (await app.request('/api/sessions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: 'owner-panic', purpose: 'internship', verifierName: 'V1', allowedFields: ['name'] }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${panicToken}`,
+      },
+      body: JSON.stringify({ purpose: 'internship', verifierName: 'V1', allowedFields: ['name'] }),
     }, env)).json()) as { shareToken: string };
 
     const s2 = (await (await app.request('/api/sessions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: 'owner-panic', purpose: 'pg_room', verifierName: 'V2', allowedFields: ['name'] }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${panicToken}`,
+      },
+      body: JSON.stringify({ purpose: 'pg_room', verifierName: 'V2', allowedFields: ['name'] }),
     }, env)).json()) as { shareToken: string };
 
     const panicRes = await app.request('/api/sessions/revoke-all', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: 'owner-panic' }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${panicToken}`,
+      },
+      body: JSON.stringify({}),
     }, env);
     expect(panicRes.status).toBe(200);
     const panicJson = (await panicRes.json()) as { revokedCount: number };
@@ -273,11 +364,16 @@ describe('ConsentVault 5 Differentiating Features', () => {
 
   it('Feature 4: audit/trace returns match for owner and 404 for cross-owner', async () => {
     const { env } = createMockEnv();
+    const traceToken = await signTestFirebaseJwt('owner-trace');
+    const intruderToken = await signTestFirebaseJwt('intruder');
 
     const created = (await (await app.request('/api/sessions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: 'owner-trace', purpose: 'hackathon', verifierName: 'Hacks', allowedFields: ['name'] }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${traceToken}`,
+      },
+      body: JSON.stringify({ purpose: 'hackathon', verifierName: 'Hacks', allowedFields: ['name'] }),
     }, env)).json()) as { shareToken: string };
 
     const claimJson = (await (await app.request(`/api/v/${created.shareToken}/claim`, {
@@ -285,26 +381,36 @@ describe('ConsentVault 5 Differentiating Features', () => {
     }, env)).json()) as { watermarkCode: string };
     expect(claimJson.watermarkCode).toMatch(/^CV-[A-F0-9]{6}$/);
 
-    const okRes = await app.request(`/api/audit/trace?code=${claimJson.watermarkCode}&ownerId=owner-trace`, {}, env);
+    const okRes = await app.request(`/api/audit/trace?code=${claimJson.watermarkCode}`, {
+      headers: { Authorization: `Bearer ${traceToken}` },
+    }, env);
     expect(okRes.status).toBe(200);
     const okJson = (await okRes.json()) as { found: boolean; verifierLabel: string };
     expect(okJson.found).toBe(true);
     expect(okJson.verifierLabel).toBe('Hacks');
 
-    const crossRes = await app.request(`/api/audit/trace?code=${claimJson.watermarkCode}&ownerId=intruder`, {}, env);
+    const crossRes = await app.request(`/api/audit/trace?code=${claimJson.watermarkCode}`, {
+      headers: { Authorization: `Bearer ${intruderToken}` },
+    }, env);
     expect(crossRes.status).toBe(404);
   });
 
   it('Feature 6: audit/verify detects intact chain & tamper, receipt includes DPDP Rule 3 fields', async () => {
     const { env, auditEvents } = createMockEnv();
+    const r3Token = await signTestFirebaseJwt('owner-r3');
 
     const created = (await (await app.request('/api/sessions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId: 'owner-r3', purpose: 'internship', verifierName: 'DPDP Tester', allowedFields: ['name', 'cgpa'] }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${r3Token}`,
+      },
+      body: JSON.stringify({ purpose: 'internship', verifierName: 'DPDP Tester', allowedFields: ['name', 'cgpa'] }),
     }, env)).json()) as { sessionId: string };
 
-    const receiptRes = await app.request(`/api/sessions/${created.sessionId}/receipt?ownerId=owner-r3`, {}, env);
+    const receiptRes = await app.request(`/api/sessions/${created.sessionId}/receipt`, {
+      headers: { Authorization: `Bearer ${r3Token}` },
+    }, env);
     expect(receiptRes.status).toBe(200);
     const receipt = (await receiptRes.json()) as Record<string, unknown>;
     expect(receipt.receipt_id).toBeTruthy();

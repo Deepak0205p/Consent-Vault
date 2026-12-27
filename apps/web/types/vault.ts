@@ -1,19 +1,32 @@
 export type DocFormat = "pdf" | "image" | "json" | "text" | "other";
 
-export type DocCategory =
+export type StudentDocCategory =
+  | "id_card"
   | "marksheet"
+  | "transfer_certificate"
+  | "experience_certificate"
+  | "degree_certificate"
+  | "bonafide_certificate"
+  | "admit_card"
+  | "fee_scholarship"
+  | "achievement_certificate"
+  | "general";
+
+export type DocCategory =
+  | StudentDocCategory
   | "student_id"
   | "identity_card"
   | "certificate"
   | "address_proof"
   | "resume"
+  | "academic_credential"
   | "other";
 
 export type TrustTier = "tier1_self" | "tier2_signed";
 
 export type DashboardTab = "documents" | "shares" | "issuer" | "profile";
 
-export type ViewerMode = "original" | "scoped" | "raw";
+export type ViewerMode = "original" | "cv-digital";
 
 export interface VaultClaimField {
   key: string;
@@ -27,6 +40,7 @@ export interface VaultClaimField {
 
 export interface VaultDocument {
   id: string;
+  viewerAddress?: string;
   title: string;
   fileName: string;
   mimeType: string;
@@ -40,7 +54,11 @@ export interface VaultDocument {
   qrStripped: boolean;
   encryptionLabel: "AES-256-GCM";
   previewUrl?: string;
+  scanBase64?: string;
   textContent?: string;
+  extractedFields?: Record<string, string>;
+  payloadDecryptable?: boolean;
+  sdJwt?: string | null;
   claims: VaultClaimField[];
   activeSharesCount: number;
   notes?: string;

@@ -22,6 +22,10 @@ interface ApiVaultDoc {
   ownerId: string;
   docType: string;
   title: string;
+  viewerAddress?: string;
+  fileName?: string;
+  mimeType?: string;
+  sizeBytes?: number;
   trustTier: TrustTier;
   encryptionLabel: "AES-256-GCM";
   hasSdJwt: boolean;
@@ -30,17 +34,46 @@ interface ApiVaultDoc {
 
 const DEMO_QUOTA_BYTES = 50 * 1024 * 1024;
 
+function inferFormatFromMeta(
+  mimeType?: string,
+  fileName?: string,
+  hasSdJwt?: boolean
+): DocFormat {
+  const mime = (mimeType || "").toLowerCase();
+  const name = (fileName || "").toLowerCase();
+  if (mime === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  if (
+    mime.startsWith("image/") ||
+    /\.(png|jpg|jpeg|webp|svg|gif)$/i.test(name)
+  ) {
+    return "image";
+  }
+  if (hasSdJwt || mime === "application/json" || name.endsWith(".json")) {
+    return "json";
+  }
+  if (mime.startsWith("text/") || /\.(txt|md|csv)$/i.test(name)) {
+    return "text";
+  }
+  return "other";
+}
+
 function mapApiDoc(row: ApiVaultDoc): VaultDocument {
+  const mimeType =
+    row.mimeType || (row.hasSdJwt ? "application/json" : "application/octet-stream");
+  const fileName = row.fileName || `${row.docType || "document"}.enc`;
+  const format = inferFormatFromMeta(mimeType, fileName, row.hasSdJwt);
+
   return {
     id: row.id,
+    viewerAddress: row.viewerAddress,
     title: row.title,
-    fileName: `${row.docType || "document"}.enc`,
-    mimeType: row.hasSdJwt ? "application/json" : "application/octet-stream",
-    format: row.hasSdJwt ? "json" : "other",
+    fileName,
+    mimeType,
+    format,
     category: (row.docType as DocCategory) || "other",
     trustTier: row.trustTier,
     issuerName: row.hasSdJwt ? "Ed25519 Signed" : "Self-Uploaded",
-    sizeBytes: 0,
+    sizeBytes: typeof row.sizeBytes === "number" ? row.sizeBytes : 0,
     uploadedAt: new Date(row.createdAt).toISOString(),
     qrDetected: false,
     qrStripped: true,
@@ -77,7 +110,6 @@ export function DashboardShell() {
   const [tierFilter, setTierFilter] = useState<"all" | TrustTier>("all");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
-  const [viewerDoc, setViewerDoc] = useState<VaultDocument | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [pendingApproval, setPendingApproval] = useState<{
     sessionId: string;
@@ -143,7 +175,7 @@ export function DashboardShell() {
           purposeLabel?: string;
         };
         if (msg.type === "VIEW_PING") {
-          showToast("Live VIEW_PING — verifier opened your proof");
+          showToast("Live VIEW_PING: verifier opened your proof");
           loadLiveVault();
         } else if (msg.type === "APPROVAL_REQUEST" && msg.sessionId) {
           setPendingApproval({
@@ -210,28 +242,44 @@ export function DashboardShell() {
     if (doc.previewUrl?.startsWith("blob:")) {
       blobUrlsRef.current.add(doc.previewUrl);
     }
-    try {
-      const created = await apiFetch<ApiVaultDoc>("/api/vault/documents", {
-        method: "POST",
-        body: JSON.stringify({
-          ownerId: user.uid,
-          title: doc.title,
-          docType: doc.category,
-          fileName: doc.fileName,
-          mimeType: doc.mimeType,
-          sizeBytes: doc.sizeBytes,
-          textContent: doc.textContent,
-        }),
-      });
-      setDocuments((prev) => [
-        { ...doc, id: created.id, uploadedAt: new Date(created.createdAt).toISOString() },
-        ...prev,
-      ]);
-      setActiveTab("documents");
-      showToast("Saved to encrypted vault");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Upload failed");
+    const created = await apiFetch<ApiVaultDoc>("/api/vault/documents", {
+      method: "POST",
+      body: JSON.stringify({
+        ownerId: user.uid,
+        title: doc.title,
+        docType: doc.category,
+        fileName: doc.fileName,
+        mimeType: doc.mimeType,
+        sizeBytes: doc.sizeBytes,
+        textContent: doc.textContent,
+        scanBase64: doc.scanBase64,
+        extractedFields: doc.extractedFields,
+        qrStripped: doc.qrStripped,
+      }),
+    });
+    const savedDoc: VaultDocument = {
+      ...doc,
+      id: created.id,
+      viewerAddress: created.viewerAddress,
+      fileName: created.fileName || doc.fileName,
+      mimeType: created.mimeType || doc.mimeType,
+      sizeBytes:
+        typeof created.sizeBytes === "number" ? created.sizeBytes : doc.sizeBytes,
+      category: (created.docType as DocCategory) || doc.category,
+      uploadedAt: new Date(created.createdAt).toISOString(),
+    };
+    setDocuments((prev) => [savedDoc, ...prev]);
+    setActiveTab("documents");
+    showToast("Saved to encrypted vault");
+  };
+
+  const handleOpenDocument = (doc: VaultDocument) => {
+    if (!doc.viewerAddress) {
+      showToast("Document address unavailable. Refreshing vault...");
+      void loadLiveVault();
+      return;
     }
+    router.push(`/document?addr=${encodeURIComponent(doc.viewerAddress)}`);
   };
 
   const handleDeleteDocument = async (docId: string) => {
@@ -249,7 +297,6 @@ export function DashboardShell() {
         }
         return prev.filter((d) => d.id !== docId);
       });
-      if (viewerDoc?.id === docId) setViewerDoc(null);
       showToast("Deleted");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Delete failed");
@@ -356,7 +403,6 @@ export function DashboardShell() {
           formatFilter={formatFilter}
           tierFilter={tierFilter}
           uploadOpen={uploadOpen}
-          viewerDoc={viewerDoc}
           toast={toast}
           onSearchChange={setSearchQuery}
           onFormatFilterChange={setFormatFilter}
@@ -366,8 +412,7 @@ export function DashboardShell() {
           onOpenScan={() => setScanOpen(true)}
           onCloseUpload={() => setUploadOpen(false)}
           onSaveDocument={handleSaveDocument}
-          onOpenViewer={(doc) => setViewerDoc(doc)}
-          onCloseViewer={() => setViewerDoc(null)}
+          onOpenViewer={handleOpenDocument}
           onDeleteDocument={handleDeleteDocument}
           onRevokeShare={handleRevokeShare}
           onRevokeAll={handleRevokeAll}
@@ -389,7 +434,6 @@ export function DashboardShell() {
           profile={profile}
           formatFilter={formatFilter}
           uploadOpen={uploadOpen}
-          viewerDoc={viewerDoc}
           toast={toast}
           onFormatFilterChange={setFormatFilter}
           onClearFilters={handleClearFilters}
@@ -397,9 +441,7 @@ export function DashboardShell() {
           onOpenScan={() => setScanOpen(true)}
           onCloseUpload={() => setUploadOpen(false)}
           onSaveDocument={handleSaveDocument}
-          onOpenViewer={(doc) => setViewerDoc(doc)}
-          onCloseViewer={() => setViewerDoc(null)}
-          onDeleteDocument={handleDeleteDocument}
+          onOpenViewer={handleOpenDocument}
           onRevokeShare={handleRevokeShare}
           onRevokeAll={handleRevokeAll}
           pendingApproval={pendingApproval}

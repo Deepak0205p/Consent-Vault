@@ -29,7 +29,6 @@ import { DesktopSharesTab } from "@/components/desktop/DesktopSharesTab";
 import { DesktopProfileView } from "@/components/desktop/DesktopProfileView";
 import { DesktopIssuerStudio } from "@/components/desktop/DesktopIssuerStudio";
 import { DesktopUploadModal } from "@/components/desktop/DesktopUploadModal";
-import { DesktopViewerModal } from "@/components/desktop/DesktopViewerModal";
 
 interface DesktopDashboardProps {
   activeTab: DashboardTab;
@@ -42,7 +41,6 @@ interface DesktopDashboardProps {
   formatFilter: "all" | DocFormat;
   tierFilter: "all" | TrustTier;
   uploadOpen: boolean;
-  viewerDoc: VaultDocument | null;
   toast: string | null;
   onSearchChange: (q: string) => void;
   onFormatFilterChange: (f: "all" | DocFormat) => void;
@@ -51,9 +49,8 @@ interface DesktopDashboardProps {
   onOpenUpload: () => void;
   onOpenScan: () => void;
   onCloseUpload: () => void;
-  onSaveDocument: (doc: VaultDocument) => void;
+  onSaveDocument: (doc: VaultDocument) => Promise<void> | void;
   onOpenViewer: (doc: VaultDocument) => void;
-  onCloseViewer: () => void;
   onDeleteDocument: (docId: string) => void;
   onRevokeShare: (shareId: string) => void;
   onRevokeAll: () => Promise<void> | void;
@@ -312,13 +309,6 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
         open={props.uploadOpen}
         onClose={props.onCloseUpload}
         onSave={props.onSaveDocument}
-      />
-
-      <DesktopViewerModal
-        doc={props.viewerDoc}
-        onClose={props.onCloseViewer}
-        onDelete={props.onDeleteDocument}
-        onCopy={props.onCopy}
       />
 
       {props.pendingApproval && (

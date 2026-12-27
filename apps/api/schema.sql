@@ -1,6 +1,12 @@
 -- ConsentVault D1 Schema (Cloudflare Free Tier, SQLite)
 -- Zero raw share tokens stored: only SHA-256(token) in share_sessions.token_hash.
 
+CREATE TABLE IF NOT EXISTS vault_accounts (
+  owner_id TEXT PRIMARY KEY,
+  account_address TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS vault_documents (
   id TEXT PRIMARY KEY,
   owner_id TEXT NOT NULL,
@@ -11,6 +17,11 @@ CREATE TABLE IF NOT EXISTS vault_documents (
   aad TEXT NOT NULL,
   sd_jwt TEXT,
   issuer_jwk_json TEXT,
+  doc_address TEXT,
+  wrapped_key_b64 TEXT,
+  file_name TEXT,
+  mime_type TEXT,
+  size_bytes INTEGER,
   created_at INTEGER NOT NULL
 );
 
@@ -56,6 +67,7 @@ CREATE TABLE IF NOT EXISTS chain_head (
 INSERT OR IGNORE INTO chain_head (id, last_seq, last_hash, updated_at)
 VALUES (1, 0, '0000000000000000000000000000000000000000000000000000000000000000', 0);
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vault_documents_doc_address ON vault_documents(doc_address);
 CREATE INDEX IF NOT EXISTS idx_share_sessions_token_hash ON share_sessions(token_hash);
 CREATE INDEX IF NOT EXISTS idx_share_sessions_doc_id ON share_sessions(doc_id);
 CREATE INDEX IF NOT EXISTS idx_audit_events_session_id ON audit_events(session_id);

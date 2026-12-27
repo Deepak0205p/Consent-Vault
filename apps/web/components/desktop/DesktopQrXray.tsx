@@ -36,9 +36,9 @@ export interface QrXrayViewProps {
 }
 
 const APPROVED_CLAIMS = [
-  { label: "Institution", value: "SOIT, RGPV Bhopal" },
-  { label: "Student Status", value: "Verified Enrolled (Demo)" },
-  { label: "Academic Term", value: "Valid thru 2027-06" },
+  { label: "QR Payload", value: "Stripped locally" },
+  { label: "Mode", value: "Clean Proof Preview" },
+  { label: "Privacy Check", value: "0 bytes readable" },
 ];
 
 export function DesktopQrXray(props: QrXrayViewProps) {
@@ -81,15 +81,6 @@ export function DesktopQrXray(props: QrXrayViewProps) {
             <Upload className="h-3.5 w-3.5" />
             Upload Local Image
           </button>
-          {props.sourceType === "upload" && (
-            <button
-              type="button"
-              onClick={props.onUseSample}
-              className="flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-            >
-              Use Sample ID
-            </button>
-          )}
           <button
             type="button"
             onClick={props.onReset}

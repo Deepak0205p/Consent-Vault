@@ -46,6 +46,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Owner-only flexible NoSQL storage for extracted document fields.
+    match /consentvault_documents/{docId} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+    }
+
     // Default deny everything else
     match /{document=**} {
       allow read, write: if false;

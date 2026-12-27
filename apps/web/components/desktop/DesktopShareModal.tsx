@@ -22,6 +22,7 @@ interface FirewallResponse {
 
 interface CreateSessionResponse {
   sessionId: string;
+  shareToken?: string;
   token?: string;
   shareUrl?: string;
   expiresAt: number;
@@ -91,6 +92,15 @@ export function DesktopShareModal({
     return () => clearTimeout(timer);
   }, [doc, purpose, selectedFields]);
 
+  useEffect(() => {
+    if (!doc) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [doc, onClose]);
+
   if (!doc) return null;
 
   const toggleField = (key: string) => {
@@ -123,11 +133,12 @@ export function DesktopShareModal({
           maxViews,
         }),
       });
+      const resolvedToken = res.shareToken || res.token;
       const liveUrl =
         res.shareUrl ||
-        (res.token
-          ? `${window.location.origin}/v/${res.token}`
-          : `${window.location.origin}/v/${res.sessionId}`);
+        (resolvedToken
+          ? `${window.location.origin}/v?token=${encodeURIComponent(resolvedToken)}`
+          : `${window.location.origin}/v?token=${encodeURIComponent(res.sessionId)}`);
       setShareUrl(liveUrl);
       const qr = await QRCode.toDataURL(liveUrl, {
         width: 240,
@@ -161,8 +172,8 @@ export function DesktopShareModal({
         className="cv-modal-panel w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Share Proof — {doc.title}
+          <h2 className="truncate pr-3 text-base font-semibold text-[#0F172A]">
+            Share Proof: {doc.title}
           </h2>
           <button
             type="button"

@@ -15,9 +15,9 @@ import {
 import type { QrXrayViewProps } from "@/components/desktop/DesktopQrXray";
 
 const APPROVED_CLAIMS = [
-  { label: "Institution", value: "SOIT, RGPV Bhopal" },
-  { label: "Student Status", value: "Verified Enrolled (Demo)" },
-  { label: "Academic Term", value: "Valid thru 2027-06" },
+  { label: "QR Payload", value: "Stripped locally" },
+  { label: "Mode", value: "Clean Proof Preview" },
+  { label: "Privacy Check", value: "0 bytes readable" },
 ];
 
 export function MobileQrXray(props: QrXrayViewProps) {
@@ -132,16 +132,6 @@ export function MobileQrXray(props: QrXrayViewProps) {
             <ShieldCheck className="h-4 w-4" />
             Strip QR &amp; Preview Clean Card
           </button>
-
-          {props.sourceType === "upload" && (
-            <button
-              type="button"
-              onClick={props.onUseSample}
-              className="mt-2 flex h-11 w-full items-center justify-center rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569]"
-            >
-              Use Sample ID
-            </button>
-          )}
 
           {props.uploadError && (
             <p className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]">

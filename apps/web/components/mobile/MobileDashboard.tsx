@@ -23,7 +23,6 @@ import { MobileSharesTab } from "@/components/mobile/MobileSharesTab";
 import { MobileProfileView } from "@/components/mobile/MobileProfileView";
 import { MobileIssuerStudio } from "@/components/mobile/MobileIssuerStudio";
 import { MobileUploadSheet } from "@/components/mobile/MobileUploadSheet";
-import { MobileViewerSheet } from "@/components/mobile/MobileViewerSheet";
 
 interface MobileDashboardProps {
   activeTab: DashboardTab;
@@ -34,17 +33,14 @@ interface MobileDashboardProps {
   profile: UserProfileUI;
   formatFilter: "all" | DocFormat;
   uploadOpen: boolean;
-  viewerDoc: VaultDocument | null;
   toast: string | null;
   onFormatFilterChange: (f: "all" | DocFormat) => void;
   onClearFilters: () => void;
   onOpenUpload: () => void;
   onOpenScan: () => void;
   onCloseUpload: () => void;
-  onSaveDocument: (doc: VaultDocument) => void;
+  onSaveDocument: (doc: VaultDocument) => Promise<void> | void;
   onOpenViewer: (doc: VaultDocument) => void;
-  onCloseViewer: () => void;
-  onDeleteDocument: (docId: string) => void;
   onRevokeShare: (shareId: string) => void;
   onRevokeAll: () => Promise<void> | void;
   pendingApproval: {
@@ -184,13 +180,6 @@ export function MobileDashboard(props: MobileDashboardProps) {
         open={props.uploadOpen}
         onClose={props.onCloseUpload}
         onSave={props.onSaveDocument}
-      />
-
-      <MobileViewerSheet
-        doc={props.viewerDoc}
-        onClose={props.onCloseViewer}
-        onDelete={props.onDeleteDocument}
-        onCopy={props.onCopy}
       />
 
       {props.pendingApproval && (

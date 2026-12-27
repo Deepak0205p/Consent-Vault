@@ -15,7 +15,7 @@
 - **Hackathon:** HyperLearningTech Winter Hackathon '26 (`HLT-FIN-40`, FinTech & DPI)
 - **Team:** Amber Flow | **Leader:** Deepak Singh Patel | **Reg ID:** `HLT-W26-HDY4F`
 - **Core Idea:** Share scoped, watermarked, revocable proof sessions instead of permanent raw PDFs.
-- **Demo Identity ONLY:** Use fictional demo persona `Deepak Singh Patel (SOIT, RGPV Bhopal · Amber Flow)`. NEVER use or store real Aadhaar/PAN numbers or personal IDs.
+- **Privacy & Security:** NEVER commit or hardcode real Aadhaar/PAN numbers or personal IDs into the repository.
 
 ## 3. Approved Tech Stack (Cloudflare Free Tier — ₹0 Only)
 - **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS on Cloudflare Workers (`@opennextjs/cloudflare` or `vinext`), mobile-first `390px` verifier view
@@ -24,7 +24,7 @@
 - **Database:** Cloudflare D1 (SQLite) — keep queries indexed (`token_hash`, `session_id`)
 - **Cryptography:** Built-in **Web Crypto API** only (`Ed25519`, `AES-256-GCM`, `SHA-256`) — zero heavy crypto npm packages
 - **QR & Share:** Client-side `qrcode` (black-on-white, >=220px) + `https://wa.me/?text=`
-- **Optional OCR Pre-fill:** Direct REST `fetch()` to `gemini-3.5-flash-lite` (`thinking_level: "minimal"`, no `temperature`/`top_p`/`top_k`), fictional demo docs only, instant manual fallback
+- **Optional OCR Pre-fill:** Direct REST `fetch()` to `gemini-3.5-flash-lite` (`thinking_level: "minimal"`, no `temperature`/`top_p`/`top_k`), instant manual fallback
 - **CLI & Tests:** `wrangler` + `vitest`
 
 ## 4. Non-Negotiable Architecture & Security Rules
