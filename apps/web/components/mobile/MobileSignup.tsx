@@ -105,12 +105,12 @@ export function MobileSignup() {
           </div>
         </header>
 
-        <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
-          <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
+        <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm cv-enter">
+          <h1 className="text-xl font-semibold tracking-[-0.02em] text-[#0F172A]">
             Create account
           </h1>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="cv-enter mt-5 space-y-4" noValidate>
             <div>
               <label
                 htmlFor="mobile-signup-name"
@@ -263,7 +263,7 @@ export function MobileSignup() {
             <button
               type="submit"
               disabled={submitting || verificationSent}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-base font-medium text-white transition active:scale-[0.99] hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-base font-medium text-white transition active:scale-[0.99] hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed cv-press"
             >
               {submitting ? "Creating account..." : "Create Account"}
               <ArrowRight className="h-4 w-4" />

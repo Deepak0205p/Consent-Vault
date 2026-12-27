@@ -43,7 +43,7 @@ export function MobileDocumentList({
   onOpenScan,
 }: MobileDocumentListProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 cv-enter-fast">
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
         {FORMAT_CHIPS.map((chip) => {
           const active = formatFilter === chip.value;

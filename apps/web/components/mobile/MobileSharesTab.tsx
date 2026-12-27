@@ -192,7 +192,7 @@ export function MobileSharesTab({
               value={traceCode}
               onChange={(e) => setTraceCode(e.target.value)}
               placeholder="Trace CV-XXXXXX"
-              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white pl-8 pr-3 font-mono text-xs text-[#0F172A]"
+              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white pl-8 pr-3 font-mono text-xs tabular-nums text-[#0F172A]"
             />
           </div>
           <button
@@ -211,7 +211,7 @@ export function MobileSharesTab({
         )}
         {traceResult && (
           <div className="rounded-lg border border-[#99F6E4] bg-[#F0FDFA] p-2.5 text-xs">
-            <p className="font-mono font-semibold text-[#0F766E]">
+            <p className="font-mono tabular-nums font-semibold text-[#0F766E]">
               {traceResult.watermarkCode} · {traceResult.status}
             </p>
             <p className="mt-1 text-[#0F172A]">

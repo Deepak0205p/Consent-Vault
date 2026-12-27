@@ -147,12 +147,12 @@ export function DesktopUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-6 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-6 backdrop-blur-[2px] cv-fade">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Upload Document"
-        className="w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white shadow-xl"
+        className="cv-modal-panel w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
           <h2 className="text-base font-semibold text-[#0F172A]">
@@ -339,7 +339,7 @@ export function DesktopUploadModal({
               type="button"
               disabled={!file || !title.trim() || saving}
               onClick={handleSave}
-              className="h-9 rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-50"
+              className="h-9 rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-50 cv-press"
             >
               {saving ? "Saving..." : "Save to Vault"}
             </button>

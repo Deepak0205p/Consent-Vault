@@ -74,7 +74,7 @@ export function MobileIssuerStudio({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 cv-enter-fast">
       <form
         onSubmit={handleSubmit}
         className="space-y-3.5 rounded-xl border border-[#E2E8F0] bg-white p-4"
@@ -189,11 +189,11 @@ export function MobileIssuerStudio({
               <BadgeCheck className="h-3.5 w-3.5" />
               Ed25519 Signed
             </span>
-            <span className="font-mono text-xs text-[#475569]">
+            <span className="font-mono text-xs tabular-nums text-[#475569]">
               {result.verifyMs} ms
             </span>
           </div>
-          <p className="break-all font-mono text-xs text-[#0F172A]">
+          <p className="break-all font-mono text-xs tabular-nums text-[#0F172A]">
             {result.docId}
           </p>
         </div>

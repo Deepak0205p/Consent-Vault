@@ -135,7 +135,7 @@ export function DesktopProfileView({
         </div>
       </section>
 
-      <div className="space-y-6">
+      <div className="space-y-6 cv-enter-fast">
         <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-[#0F172A]">
@@ -162,7 +162,7 @@ export function DesktopProfileView({
               >
                 <div>
                   <p className="text-[11px] text-[#64748B]">{item.label}</p>
-                  <p className="font-mono text-xs font-medium text-[#0F172A]">
+                  <p className="font-mono text-xs tabular-nums font-medium text-[#0F172A]">
                     {item.value}
                   </p>
                 </div>
@@ -226,7 +226,7 @@ export function DesktopProfileView({
               {shares.length} {shares.length === 1 ? "share" : "shares"}
             </span>
           </div>
-          <p className="text-3xl font-semibold tracking-tight text-[#0F766E] tabular-nums">
+          <p className="text-3xl font-semibold tracking-[-0.02em] text-[#0F766E] tabular-nums">
             {minimizationRate === null ? "—" : `${minimizationRate}%`}
           </p>
           <p className="text-xs text-[#64748B]">

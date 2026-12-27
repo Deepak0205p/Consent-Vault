@@ -9,9 +9,19 @@
   --color-mint-soft: #f0fdfa;
   --color-surface: #ffffff;
   --color-canvas: #f8fafc;
+  --color-subtle: #f1f5f9;
   --color-slate-muted: #475569;
   --color-hairline: #e2e8f0;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
   --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --cv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cv-duration-fast: 180ms;
+  --cv-duration-base: 240ms;
+  --cv-duration-slow: 320ms;
 }
 
 html,
@@ -32,7 +42,8 @@ select,
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
@@ -54,6 +65,15 @@ select:focus-visible {
   display: none;
 }
 
+/* Subtle editorial grid pattern for Deep Navy brand surface */
+.cv-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* GPU-accelerated motion primitives (transform + opacity only) */
 @keyframes vault-progress {
   0% {
     transform: translateX(-100%);
@@ -66,13 +86,148 @@ select:focus-visible {
   }
 }
 
+@keyframes cv-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cv-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cv-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cv-sheet-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cv-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20%, 60% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  40%, 80% {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+@keyframes cv-scanline {
+  0% {
+    transform: translate3d(0, 0%, 0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(0, 96%, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0%, 0);
+    opacity: 0.7;
+  }
+}
+
+@keyframes cv-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
 .animate-vault-progress {
   animation: vault-progress 1.6s ease-in-out infinite;
 }
 
+.cv-enter {
+  animation: cv-enter var(--cv-duration-base) var(--cv-ease) both;
+}
+
+.cv-enter-fast {
+  animation: cv-enter var(--cv-duration-fast) var(--cv-ease) both;
+}
+
+.cv-fade {
+  animation: cv-fade var(--cv-duration-fast) var(--cv-ease) both;
+}
+
+.cv-modal-panel {
+  animation: cv-modal-in 220ms var(--cv-ease) both;
+}
+
+.cv-sheet-panel {
+  animation: cv-sheet-up 260ms var(--cv-ease) both;
+}
+
+.cv-shake {
+  animation: cv-shake 320ms var(--cv-ease);
+}
+
+.cv-scanline {
+  animation: cv-scanline 2.4s var(--cv-ease) infinite;
+}
+
+.cv-press {
+  transition: transform 140ms var(--cv-ease), background-color 160ms var(--cv-ease),
+    border-color 160ms var(--cv-ease), color 160ms var(--cv-ease), box-shadow 160ms var(--cv-ease);
+}
+.cv-press:active {
+  transform: scale(0.98);
+}
+
+.cv-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #f1f5f9;
+}
+.cv-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+  animation: cv-shimmer 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-vault-progress {
-    animation: none;
+  .animate-vault-progress,
+  .cv-enter,
+  .cv-enter-fast,
+  .cv-fade,
+  .cv-modal-panel,
+  .cv-sheet-panel,
+  .cv-shake,
+  .cv-scanline,
+  .cv-shimmer::after {
+    animation: none !important;
   }
   *,
   *::before,
@@ -85,5 +240,8 @@ select:focus-visible {
 @media print {
   .print\:hidden {
     display: none !important;
+  }
+  body {
+    background: #ffffff !important;
   }
 }

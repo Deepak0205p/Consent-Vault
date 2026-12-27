@@ -105,7 +105,7 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
             <button
               type="button"
               onClick={props.onOpenUpload}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] cv-press"
             >
               <Plus className="h-4 w-4" />
               Upload Document
@@ -223,7 +223,7 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-white/90 px-8 backdrop-blur">
-          <h1 className="text-lg font-semibold tracking-tight text-[#0F172A]">
+          <h1 className="text-lg font-semibold tracking-[-0.02em] text-[#0F172A]">
             {TAB_TITLES[activeTab]}
           </h1>
 

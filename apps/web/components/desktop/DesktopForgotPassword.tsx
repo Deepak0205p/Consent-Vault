@@ -37,14 +37,14 @@ export function DesktopForgotPassword() {
       <DesktopBrandPanel headline="Recover access safely." />
 
       <main className="flex items-center justify-center p-12">
-        <div className="w-full max-w-[420px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm">
+        <div className="w-full max-w-[420px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm cv-enter">
           {!submitted ? (
             <>
-              <h2 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+              <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
                 Reset password
               </h2>
 
-              <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+              <form onSubmit={handleSubmit} className="cv-enter mt-6 space-y-5" noValidate>
                 <div>
                   <label
                     htmlFor="desktop-forgot-email"
@@ -75,7 +75,7 @@ export function DesktopForgotPassword() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex h-11 w-full items-center justify-center rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                  className="flex h-11 w-full items-center justify-center rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 cv-press"
                 >
                   {submitting ? "Sending..." : "Send Reset Link"}
                 </button>
@@ -104,7 +104,7 @@ export function DesktopForgotPassword() {
 
               <Link
                 href="/login"
-                className="mt-7 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8]"
+                className="mt-7 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8] cv-press"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to login

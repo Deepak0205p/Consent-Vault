@@ -75,12 +75,12 @@ export function DesktopVerifyEmail() {
       <DesktopBrandPanel headline="Verify your email." />
 
       <main className="flex items-center justify-center p-12">
-        <div className="w-full max-w-[440px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm">
+        <div className="w-full max-w-[440px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm cv-enter">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/20">
             <MailCheck className="h-6 w-6" />
           </div>
 
-          <h2 className="mt-5 text-2xl font-semibold tracking-tight text-[#0F172A]">
+          <h2 className="mt-5 text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
             Check your inbox
           </h2>
           <p className="mt-2 text-sm text-[#475569]">
@@ -105,7 +105,7 @@ export function DesktopVerifyEmail() {
               type="button"
               onClick={handleCheckVerified}
               disabled={checking}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed cv-press"
             >
               <RefreshCw
                 className={`h-4 w-4 ${checking ? "animate-spin" : ""}`}

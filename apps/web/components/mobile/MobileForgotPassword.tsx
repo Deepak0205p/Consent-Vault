@@ -45,14 +45,14 @@ export function MobileForgotPassword() {
           </div>
         </header>
 
-        <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
+        <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm cv-enter">
           {!submitted ? (
             <>
-              <h1 className="text-xl font-semibold tracking-tight text-[#0F172A]">
+              <h1 className="text-xl font-semibold tracking-[-0.02em] text-[#0F172A]">
                 Reset password
               </h1>
 
-              <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+              <form onSubmit={handleSubmit} className="cv-enter mt-5 space-y-4" noValidate>
                 <div>
                   <label
                     htmlFor="mobile-forgot-email"
@@ -83,7 +83,7 @@ export function MobileForgotPassword() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#2563EB] text-base font-medium text-white transition active:scale-[0.99] hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#2563EB] text-base font-medium text-white transition active:scale-[0.99] hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed cv-press"
                 >
                   {submitting ? "Sending..." : "Send Reset Link"}
                 </button>

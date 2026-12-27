@@ -212,10 +212,10 @@ export function DesktopQrXray(props: QrXrayViewProps) {
                       key={`${field.key}-${idx}`}
                       className="grid grid-cols-3 gap-2 border-b border-[#FECACA]/60 pb-1.5 text-xs last:border-b-0 last:pb-0"
                     >
-                      <span className="font-mono font-semibold text-[#991B1B]">
+                      <span className="font-mono tabular-nums font-semibold text-[#991B1B]">
                         {field.key}
                       </span>
-                      <span className="col-span-2 break-all font-mono text-[#7F1D1D]">
+                      <span className="col-span-2 break-all font-mono text-[#7F1D1D] tabular-nums">
                         {field.value}
                       </span>
                     </div>

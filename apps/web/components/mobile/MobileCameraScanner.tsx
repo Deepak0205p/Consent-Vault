@@ -289,7 +289,7 @@ export function MobileCameraScanner({
       aria-modal="true"
       aria-label="Scan Document"
     >
-      <div className="flex h-14 shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
+      <div className="cv-sheet-panel flex h-14 shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
         <span className="text-sm font-semibold">
           {step === "capture"
             ? "Scan Document"

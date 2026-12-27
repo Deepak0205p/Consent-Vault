@@ -153,12 +153,12 @@ export function DesktopShareModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-6 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-6 backdrop-blur-[2px] cv-fade">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Share Proof"
-        className="w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white shadow-xl"
+        className="cv-modal-panel w-full max-w-lg rounded-2xl border border-[#E2E8F0] bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
           <h2 className="text-base font-semibold text-[#0F172A]">
@@ -254,7 +254,7 @@ export function DesktopShareModal({
                   <button
                     type="button"
                     onClick={handleAutoTrim}
-                    className="mt-2 h-8 rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+                    className="mt-2 h-8 rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8] cv-press"
                   >
                     Auto-Trim Excess Fields
                   </button>
@@ -312,7 +312,7 @@ export function DesktopShareModal({
                 type="button"
                 disabled={submitting || selectedFields.length === 0}
                 onClick={handleCreate}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-50"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-50 cv-press"
               >
                 <Share2 className="h-4 w-4" />
                 {submitting ? "Creating..." : "Create Share Link & QR"}

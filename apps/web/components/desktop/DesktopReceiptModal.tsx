@@ -50,7 +50,7 @@ export function DesktopReceiptModal({ receipt, onClose }: DesktopReceiptModalPro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-6 backdrop-blur-sm print:bg-white print:p-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-6 backdrop-blur-sm print:bg-white print:p-0 cv-fade">
       <div className="w-full max-w-xl rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xl print:max-w-none print:rounded-none print:border-0 print:shadow-none">
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
           <div>

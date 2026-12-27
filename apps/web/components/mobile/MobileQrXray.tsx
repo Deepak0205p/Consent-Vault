@@ -170,10 +170,10 @@ export function MobileQrXray(props: QrXrayViewProps) {
                   key={`${field.key}-${idx}`}
                   className="border-b border-[#FECACA]/60 pb-1.5 text-xs last:border-b-0 last:pb-0"
                 >
-                  <span className="block font-mono font-semibold text-[#991B1B]">
+                  <span className="block font-mono tabular-nums font-semibold text-[#991B1B]">
                     {field.key}
                   </span>
-                  <span className="break-all font-mono text-[#7F1D1D]">
+                  <span className="break-all font-mono text-[#7F1D1D] tabular-nums">
                     {field.value}
                   </span>
                 </div>

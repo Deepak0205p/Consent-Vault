@@ -62,7 +62,7 @@ export function DesktopDocumentGrid({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 cv-enter-fast">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {FORMAT_CHIPS.map((chip) => {
@@ -143,7 +143,7 @@ export function DesktopDocumentGrid({
             <button
               type="button"
               onClick={hasActiveFilters ? onClearFilters : onOpenUpload}
-              className="inline-flex h-9 items-center rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+              className="inline-flex h-9 items-center rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] cv-press"
             >
               {hasActiveFilters ? "Clear filters" : "Upload Document"}
             </button>
@@ -189,7 +189,7 @@ export function DesktopDocumentGrid({
                       </span>
                     </div>
                   ) : doc.format === "json" ? (
-                    <pre className="h-full w-full overflow-hidden bg-[#0F172A] p-4 font-mono text-[11px] leading-relaxed text-slate-300">
+                    <pre className="h-full w-full overflow-hidden bg-[#0F172A] p-4 font-mono text-[11px] tabular-nums leading-relaxed text-slate-300">
 {`{
   "typ": "sd+jwt",
   "_sd_alg": "sha-256",
@@ -197,7 +197,7 @@ export function DesktopDocumentGrid({
 }`}
                     </pre>
                   ) : doc.format === "text" ? (
-                    <div className="h-full w-full bg-white p-4 font-mono text-[11px] leading-relaxed text-[#475569]">
+                    <div className="h-full w-full bg-white p-4 font-mono text-[11px] tabular-nums leading-relaxed text-[#475569]">
                       <p className="line-clamp-5 whitespace-pre-wrap">
                         {doc.textContent}
                       </p>

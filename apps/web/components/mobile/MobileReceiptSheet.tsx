@@ -26,7 +26,7 @@ export function MobileReceiptSheet({ receipt, onClose }: MobileReceiptSheetProps
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end bg-[#0F172A]/40 backdrop-blur-sm print:items-start print:bg-white">
+    <div className="fixed inset-0 z-50 flex items-end bg-[#0F172A]/40 backdrop-blur-sm print:items-start print:bg-white cv-fade">
       <div className="w-full max-h-[90vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl print:max-h-none print:rounded-none print:shadow-none">
         <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
           <div>

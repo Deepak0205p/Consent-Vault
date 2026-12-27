@@ -130,7 +130,7 @@ export function DesktopSharesTab({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 cv-enter-fast">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3.5">
         <div className="flex items-center gap-3">
           <button
@@ -161,7 +161,7 @@ export function DesktopSharesTab({
           )}
         </div>
         {audit?.headHash && (
-          <span className="max-w-xs truncate font-mono text-[11px] text-[#64748B]">
+          <span className="max-w-xs truncate font-mono text-[11px] tabular-nums text-[#64748B]">
             head: {audit.headHash}
           </span>
         )}
@@ -212,7 +212,7 @@ export function DesktopSharesTab({
             value={traceCode}
             onChange={(e) => setTraceCode(e.target.value)}
             placeholder="Trace Watermark ID (CV-XXXXXX)"
-            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white pl-8 pr-3 font-mono text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
+            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white pl-8 pr-3 font-mono text-xs tabular-nums text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none"
           />
         </div>
         <button
@@ -233,7 +233,7 @@ export function DesktopSharesTab({
       {traceResult && (
         <div className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] p-4 text-xs text-[#0F172A]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono font-semibold text-[#0F766E]">
+            <span className="font-mono tabular-nums font-semibold text-[#0F766E]">
               {traceResult.watermarkCode}
             </span>
             <span className="rounded-full bg-white px-2.5 py-0.5 font-medium capitalize text-[#0F766E] border border-[#99F6E4]">
@@ -257,7 +257,7 @@ export function DesktopSharesTab({
             </div>
           </div>
           {traceResult.auditHeadHash && (
-            <p className="mt-2 truncate font-mono text-[11px] text-[#64748B]">
+            <p className="mt-2 truncate font-mono text-[11px] tabular-nums text-[#64748B]">
               audit_head: {traceResult.auditHeadHash}
             </p>
           )}

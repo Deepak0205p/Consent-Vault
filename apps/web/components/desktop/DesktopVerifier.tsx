@@ -211,7 +211,7 @@ export function DesktopVerifier() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center overflow-hidden opacity-[0.07]"
         >
-          <p className="rotate-[-28deg] whitespace-nowrap font-mono text-2xl font-bold text-[#0F172A]">
+          <p className="rotate-[-28deg] whitespace-nowrap font-mono text-2xl tabular-nums font-bold text-[#0F172A]">
             {claim.watermarkCode ? `${claim.watermarkCode} | ` : ""}
             {claim.verifierName} | {claim.sessionId} |{" "}
             {new Date(claim.claimedAt).toISOString()} | {claim.purpose}
@@ -261,7 +261,7 @@ export function DesktopVerifier() {
               type="button"
               disabled={claiming}
               onClick={handleReveal}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60 cv-press"
             >
               <Eye className="h-4 w-4" />
               {claiming ? "Verifying..." : "Reveal & Verify Proof"}
@@ -274,7 +274,7 @@ export function DesktopVerifier() {
                 <BadgeCheck className="h-3.5 w-3.5" />
                 QR Stripped
               </span>
-              <span className="text-xs font-mono text-[#475569]">
+              <span className="text-xs font-mono text-[#475569] tabular-nums">
                 View {claim.viewsUsed} of {claim.maxViews} · {remainingSec}s
               </span>
             </div>

@@ -196,7 +196,7 @@ export function MobileVerifier() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center overflow-hidden opacity-[0.07]"
         >
-          <p className="rotate-[-28deg] whitespace-nowrap font-mono text-lg font-bold text-[#0F172A]">
+          <p className="rotate-[-28deg] whitespace-nowrap font-mono text-lg tabular-nums font-bold text-[#0F172A]">
             {claim.watermarkCode ? `${claim.watermarkCode} | ` : ""}
             {claim.verifierName} | {claim.sessionId}
           </p>
@@ -253,7 +253,7 @@ export function MobileVerifier() {
               <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 font-medium text-[#0F766E]">
                 QR Stripped
               </span>
-              <span className="font-mono text-[#475569]">
+              <span className="font-mono text-[#475569] tabular-nums">
                 View {claim.viewsUsed}/{claim.maxViews}
               </span>
             </div>

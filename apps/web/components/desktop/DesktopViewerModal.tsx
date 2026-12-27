@@ -85,12 +85,12 @@ export function DesktopViewerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-6 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-6 backdrop-blur-[2px] cv-fade">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={doc.title}
-        className="flex h-[85vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
+        className="cv-modal-panel flex h-[85vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-3.5">
           <div className="min-w-0">
@@ -397,7 +397,7 @@ export function DesktopViewerModal({
                     doc.mimeType
                   )
                 }
-                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-xs font-medium text-white hover:bg-[#1D4ED8]"
+                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-xs font-medium text-white hover:bg-[#1D4ED8] cv-press"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download Original

@@ -97,12 +97,12 @@ export function DesktopSignup() {
       <DesktopBrandPanel headline="Control every proof you share." />
 
       <main className="flex items-center justify-center p-12">
-        <div className="w-full max-w-[440px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm">
-          <h2 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+        <div className="w-full max-w-[440px] rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-9 shadow-sm cv-enter">
+          <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#0F172A]">
             Create account
           </h2>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="cv-enter mt-6 space-y-4" noValidate>
             <div>
               <label
                 htmlFor="desktop-signup-name"
@@ -255,7 +255,7 @@ export function DesktopSignup() {
             <button
               type="submit"
               disabled={submitting || verificationSent}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 cv-press"
             >
               {submitting ? "Creating account..." : "Create Account"}
               <ArrowRight className="h-4 w-4" />

@@ -287,7 +287,7 @@ export function DesktopCameraScanner({
       aria-modal="true"
       aria-label="Scan Document"
     >
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xl">
+      <div className="cv-modal-panel flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <Camera className="h-4 w-4 text-[#0F766E]" />
@@ -467,7 +467,7 @@ export function DesktopCameraScanner({
                   <button
                     type="button"
                     onClick={handleConfirmCrop}
-                    className="h-10 flex-1 rounded-lg bg-[#2563EB] text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                    className="h-10 flex-1 rounded-lg bg-[#2563EB] text-xs font-semibold text-white hover:bg-[#1D4ED8] cv-press"
                   >
                     Confirm Crop
                   </button>

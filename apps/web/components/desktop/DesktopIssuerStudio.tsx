@@ -203,7 +203,7 @@ export function DesktopIssuerStudio({
         <button
           type="submit"
           disabled={submitting}
-          className="flex h-10 w-full items-center justify-center rounded-lg bg-[#2563EB] text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60"
+          className="flex h-10 w-full items-center justify-center rounded-lg bg-[#2563EB] text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60 cv-press"
         >
           {submitting ? "Signing..." : "Sign & Save to Vault"}
         </button>
@@ -211,20 +211,20 @@ export function DesktopIssuerStudio({
 
       <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
         {result ? (
-          <div className="space-y-4">
+          <div className="space-y-4 cv-enter-fast">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#99F6E4] bg-[#F0FDFA] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
                 <BadgeCheck className="h-3.5 w-3.5" />
                 Ed25519 Signed
               </span>
-              <span className="text-xs font-mono text-[#475569]">
+              <span className="text-xs font-mono text-[#475569] tabular-nums">
                 verifyMs: {result.verifyMs} ms
               </span>
             </div>
 
             <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
               <p className="text-[#64748B]">Document ID</p>
-              <p className="mt-0.5 break-all font-mono text-[#0F172A]">
+              <p className="mt-0.5 break-all font-mono text-[#0F172A] tabular-nums">
                 {result.docId}
               </p>
             </div>
@@ -233,7 +233,7 @@ export function DesktopIssuerStudio({
               <p className="mb-1 text-xs font-medium text-[#475569]">
                 SD-JWT Compact
               </p>
-              <pre className="max-h-48 overflow-auto rounded-lg bg-[#0F172A] p-3 font-mono text-[11px] break-all whitespace-pre-wrap text-slate-100">
+              <pre className="max-h-48 overflow-auto rounded-lg bg-[#0F172A] p-3 font-mono text-[11px] tabular-nums break-all whitespace-pre-wrap text-slate-100">
                 {result.sdJwtCompact}
               </pre>
             </div>

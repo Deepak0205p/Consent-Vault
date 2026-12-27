@@ -81,12 +81,12 @@ export function MobileVerifyEmail() {
           </p>
         </header>
 
-        <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
+        <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm cv-enter">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/20">
             <MailCheck className="h-5 w-5" />
           </div>
 
-          <h1 className="mt-4 text-xl font-semibold tracking-tight text-[#0F172A]">
+          <h1 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-[#0F172A]">
             Check your inbox
           </h1>
           <p className="mt-1.5 text-sm text-[#475569] break-words">
