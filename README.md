@@ -11,8 +11,9 @@
 - **Team Leader:** Deepak Singh Patel
 - **Reg ID:** `HLT-W26-HDY4F`
 - **Repository:** https://github.com/Deepak0205p/Consent-Vault
-- **Live App (Web):** https://consentvault-web.d8319726767.workers.dev
-- **Live API:** https://consentvault-api.d8319726767.workers.dev
+- **Live App (Web):** https://consentvault-web.d8319726767.workers.dev (Version `a094382e-f7fa-485f-b384-5f6596299d71`)
+- **Live API:** https://consentvault-api.d8319726767.workers.dev (Version `5b94533d-95e8-4551-baee-0fad7e25032d`)
+- **Environment & Secrets:** Backend secrets (`FIREBASE_PROJECT_ID`, `GEMINI_API_KEY`) configured via Wrangler Secrets on `consentvault-api`. Frontend `NEXT_PUBLIC_*` vars are kept in gitignored `apps/web/.env.local` for static export builds and synced via Wrangler.
 - **Demo Video:** Pending recording (optional backup)
 
 ---
