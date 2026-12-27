@@ -11,8 +11,9 @@
 - **Team Leader:** Deepak Singh Patel
 - **Reg ID:** `HLT-W26-HDY4F`
 - **Repository:** https://github.com/Deepak0205p/Consent-Vault
-- **Live App:** `[TBD — deploying on Cloudflare Workers]`
-- **Demo Video:** `[TBD]`
+- **Live App (Web):** https://consentvault-web.d8319726767.workers.dev
+- **Live API:** https://consentvault-api.d8319726767.workers.dev
+- **Demo Video:** Pending recording (optional backup)
 
 ---
 
