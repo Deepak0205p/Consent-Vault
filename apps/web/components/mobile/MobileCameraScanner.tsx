@@ -139,7 +139,7 @@ export function MobileCameraScanner({
         }
       }
     };
-    start();
+    void start();
     return () => {
       active = false;
       stopCamera();

@@ -139,7 +139,7 @@ export function DesktopCameraScanner({
         }
       }
     };
-    start();
+    void start();
     return () => {
       active = false;
       stopCamera();

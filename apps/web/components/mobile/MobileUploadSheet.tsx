@@ -88,7 +88,7 @@ export function MobileUploadSheet({
     };
 
     setTimeout(() => {
-      onSave(doc);
+      void onSave(doc);
       setFile(null);
       setTitle("");
       setSaving(false);

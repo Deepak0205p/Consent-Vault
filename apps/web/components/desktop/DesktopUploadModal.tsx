@@ -107,7 +107,7 @@ export function DesktopUploadModal({
     };
 
     setTimeout(() => {
-      onSave(doc);
+      void onSave(doc);
       setFile(null);
       setTitle("");
       setSaving(false);
@@ -142,7 +142,7 @@ export function DesktopUploadModal({
         },
       ],
     };
-    onSave(sampleDoc);
+    void onSave(sampleDoc);
     onClose();
   };
 
