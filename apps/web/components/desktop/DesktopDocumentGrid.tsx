@@ -69,11 +69,19 @@ export function DesktopDocumentGrid({
                 key={chip.value}
                 type="button"
                 onClick={() => onFormatFilterChange(chip.value)}
-                className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors border ${
+                className={`h-8 rounded-full px-3.5 text-xs font-semibold transition-all duration-[180ms] ${
                   active
-                    ? "bg-[#0F172A] text-white border-[#0F172A]"
-                    : "bg-white text-[#475569] border-[#E2E8F0] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+                    ? "text-white shadow-[0_4px_14px_var(--cv-primary-shadow)]"
+                    : "glass-inset text-[var(--cv-text-secondary)] hover:-translate-y-px hover:text-[var(--cv-text-primary)]"
                 }`}
+                style={
+                  active
+                    ? {
+                        background:
+                          "linear-gradient(135deg, var(--cv-primary), var(--cv-primary-hover))",
+                      }
+                    : undefined
+                }
               >
                 {chip.label}
               </button>
@@ -82,15 +90,15 @@ export function DesktopDocumentGrid({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center rounded-lg border border-[#E2E8F0] bg-white p-0.5">
+          <div className="glass-inset flex items-center p-0.5">
             <button
               type="button"
               aria-label="Grid view"
               onClick={() => setViewMode("grid")}
               className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
                 viewMode === "grid"
-                  ? "bg-[#F1F5F9] text-[#0F172A]"
-                  : "text-[#64748B] hover:text-[#0F172A]"
+                  ? "bg-[var(--cv-primary-soft)] text-[var(--cv-primary)]"
+                  : "text-[var(--cv-text-muted)] hover:text-[var(--cv-text-primary)]"
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -101,33 +109,46 @@ export function DesktopDocumentGrid({
               onClick={() => setViewMode("list")}
               className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
                 viewMode === "list"
-                  ? "bg-[#F1F5F9] text-[#0F172A]"
-                  : "text-[#64748B] hover:text-[#0F172A]"
+                  ? "bg-[var(--cv-primary-soft)] text-[var(--cv-primary)]"
+                  : "text-[var(--cv-text-muted)] hover:text-[var(--cv-text-primary)]"
               }`}
             >
               <List className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <span className="text-xs text-[#64748B] tabular-nums">
-            {documents.length === totalCount
-              ? `${totalCount} files`
-              : `${documents.length} of ${totalCount}`}
+          <span className="text-xs text-[var(--cv-text-muted)] tabular-nums">
+            {(() => {
+              const totalBytes = documents.reduce(
+                (acc, d) => acc + (d.sizeBytes || 0),
+                0
+              );
+              const countLabel =
+                documents.length === totalCount
+                  ? `${totalCount} ${totalCount === 1 ? "file" : "files"}`
+                  : `${documents.length} of ${totalCount}`;
+              return `${countLabel} · ${formatBytes(totalBytes)}`;
+            })()}
           </span>
         </div>
       </div>
 
       {documents.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white py-16 text-center">
-          <FileUp className="mx-auto h-7 w-7 text-[#94A3B8]" />
-          <p className="mt-3 text-sm font-medium text-[#0F172A]">
-            {hasActiveFilters ? "No documents found" : "No documents uploaded yet"}
+        <div className="glass py-16 text-center">
+          <FileUp className="mx-auto h-8 w-8 text-[var(--cv-primary)]" />
+          <p className="cv-h3 mt-3">
+            {hasActiveFilters ? "No matching documents" : "Nothing here yet"}
           </p>
-          <div className="mt-4 flex items-center justify-center gap-2.5">
+          <p className="cv-caption mt-1">
+            {hasActiveFilters
+              ? "Try adjusting your search or filter."
+              : "Upload your first proof to get started."}
+          </p>
+          <div className="mt-5 flex items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={hasActiveFilters ? onClearFilters : onOpenUpload}
-              className="inline-flex h-9 items-center rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] cv-press"
+              className="cv-btn cv-btn-primary h-10 px-4 text-xs"
             >
               {hasActiveFilters ? "Clear filters" : "Upload Document"}
             </button>
@@ -135,7 +156,7 @@ export function DesktopDocumentGrid({
               <button
                 type="button"
                 onClick={onOpenScan}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] px-4 text-xs font-medium text-[#0F766E] transition-colors hover:bg-[#CCFBF1]"
+                className="cv-btn cv-btn-secondary h-10 px-4 text-xs"
               >
                 <Camera className="h-3.5 w-3.5" />
                 Scan Document
@@ -144,14 +165,15 @@ export function DesktopDocumentGrid({
           </div>
         </div>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+        <div role="list" className="grid grid-cols-2 gap-4 xl:grid-cols-3">
           {documents.map((doc) => {
             const meta = getFormatMeta(doc.format);
             const isConfirming = confirmDeleteId === doc.id;
             return (
               <article
+                role="listitem"
                 key={doc.id}
-                className="flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-colors hover:border-[#CBD5E1]"
+                className="glass flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-[3px] hover:shadow-[var(--cv-shadow-float)]"
               >
                 <button
                   type="button"

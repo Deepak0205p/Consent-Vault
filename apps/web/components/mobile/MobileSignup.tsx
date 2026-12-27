@@ -142,7 +142,7 @@ export function MobileSignup() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="deepak.demo@consentvault.in"
+                placeholder="you@company.com"
                 className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-base text-[#0F172A] placeholder:text-slate-400 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
               />
             </div>
@@ -222,8 +222,7 @@ export function MobileSignup() {
                 className="mt-0.5 h-5 w-5 shrink-0 rounded border-[#E2E8F0] text-[#2563EB] focus:ring-[#2563EB]"
               />
               <span>
-                I understand ConsentVault uses fictional demo data during this
-                hackathon
+                I agree to the Consent Terms and confirm the documents I upload are mine to share.
               </span>
             </label>
 

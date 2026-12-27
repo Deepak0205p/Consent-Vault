@@ -108,7 +108,6 @@ export function MobileUploadSheet({
     }
     setError(null);
     setFile(selected);
-    setTitle(selected.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " "));
   };
 
   const handleSave = async () => {

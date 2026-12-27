@@ -64,10 +64,20 @@ export function MobileShareSheet({
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const fieldOptions =
+    doc?.claims && doc.claims.length > 0
+      ? doc.claims.map((c) => ({ key: c.key, label: c.label, value: c.value }))
+      : FIELD_OPTIONS.map((f) => ({ key: f.key, label: f.label, value: "" }));
+
   useEffect(() => {
     setShareUrl(null);
     setQrDataUrl(null);
     setError(null);
+    if (doc?.claims && doc.claims.length > 0) {
+      setSelectedFields([doc.claims[0].key]);
+    } else {
+      setSelectedFields(["full_name"]);
+    }
   }, [doc?.id]);
 
   useEffect(() => {
@@ -208,7 +218,7 @@ export function MobileShareSheet({
               />
 
               <div className="grid grid-cols-2 gap-2">
-                {FIELD_OPTIONS.map((f) => (
+                {fieldOptions.map((f) => (
                   <label
                     key={f.key}
                     className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2E8F0] px-3 text-xs text-[#0F172A]"
@@ -219,10 +229,33 @@ export function MobileShareSheet({
                       onChange={() => toggleField(f.key)}
                       className="h-4 w-4 accent-[#2563EB]"
                     />
-                    {f.label}
+                    <span className="truncate">{f.label}</span>
                   </label>
                 ))}
               </div>
+
+              {selectedFields.length > 0 && (
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                    Receiver Preview
+                  </p>
+                  <div className="space-y-1.5">
+                    {fieldOptions
+                      .filter((f) => selectedFields.includes(f.key))
+                      .map((f) => (
+                        <div
+                          key={f.key}
+                          className="flex items-center justify-between gap-3 text-xs"
+                        >
+                          <span className="text-[#64748B]">{f.label}</span>
+                          <span className="truncate font-medium text-[#0F172A]">
+                            {f.value || "Disclosed"}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
 
               {firewall && firewall.trimmedFields.length > 0 && (
                 <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-xs">

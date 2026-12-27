@@ -1,0 +1,80 @@
+/* ConsentVault Semi-Glass Design System Tokens */
+:root {
+  /* Backgrounds & decorative tints */
+  --cv-bg: #eef2f7;
+  --cv-bg-tint-1: #dce7f5;
+  --cv-bg-tint-2: #d9f2ef;
+
+  /* Glass surfaces */
+  --cv-surface-glass: rgba(255, 255, 255, 0.62);
+  --cv-surface-glass-strong: rgba(255, 255, 255, 0.82);
+  --cv-surface-glass-border: rgba(255, 255, 255, 0.65);
+  --cv-surface-glass-inner: rgba(255, 255, 255, 0.4);
+  --cv-glass-highlight: rgba(255, 255, 255, 0.55);
+  --cv-glass-divider: rgba(255, 255, 255, 0.5);
+  --cv-input-focus-bg: rgba(255, 255, 255, 0.85);
+
+  /* Text */
+  --cv-text-primary: #0b1b33;
+  --cv-text-secondary: #45566e;
+  --cv-text-muted: #6b7c93;
+
+  /* Brand & semantic */
+  --cv-primary: #2e5bff;
+  --cv-primary-hover: #1e46e0;
+  --cv-primary-soft: rgba(46, 91, 255, 0.1);
+  --cv-primary-shadow: rgba(46, 91, 255, 0.35);
+  --cv-accent: #0ea5a4;
+  --cv-accent-soft: rgba(14, 165, 164, 0.12);
+  --cv-danger: #e23d5b;
+  --cv-danger-hover: #c92f4b;
+  --cv-danger-soft: rgba(226, 61, 91, 0.12);
+  --cv-warning: #e8a13c;
+  --cv-warning-soft: rgba(232, 161, 60, 0.14);
+  --cv-success: #18a05e;
+  --cv-success-soft: rgba(24, 160, 94, 0.12);
+
+  /* Borders & shadows */
+  --cv-border: rgba(11, 27, 51, 0.08);
+  --cv-shadow-card: 0 8px 32px rgba(11, 27, 51, 0.08), 0 1px 2px rgba(11, 27, 51, 0.05);
+  --cv-shadow-float: 0 16px 48px rgba(11, 27, 51, 0.16);
+
+  /* Radii */
+  --cv-radius-xs: 8px;
+  --cv-radius-sm: 10px;
+  --cv-radius-md: 14px;
+  --cv-radius-lg: 20px;
+  --cv-radius-xl: 28px;
+
+  /* Blur */
+  --cv-blur: 18px;
+  --cv-blur-strong: 28px;
+
+  /* Motion */
+  --cv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cv-duration-fast: 140ms;
+  --cv-duration-base: 220ms;
+  --cv-duration-slow: 420ms;
+}
+
+[data-theme="dark"] {
+  --cv-bg: #0a1220;
+  --cv-bg-tint-1: rgba(46, 91, 255, 0.22);
+  --cv-bg-tint-2: rgba(14, 165, 164, 0.18);
+
+  --cv-surface-glass: rgba(18, 30, 50, 0.55);
+  --cv-surface-glass-strong: rgba(20, 33, 56, 0.8);
+  --cv-surface-glass-border: rgba(120, 150, 200, 0.18);
+  --cv-surface-glass-inner: rgba(255, 255, 255, 0.06);
+  --cv-glass-highlight: rgba(255, 255, 255, 0.08);
+  --cv-glass-divider: rgba(255, 255, 255, 0.1);
+  --cv-input-focus-bg: rgba(20, 33, 56, 0.92);
+
+  --cv-text-primary: #e8eef7;
+  --cv-text-secondary: #a7b6cb;
+  --cv-text-muted: #7c8da5;
+
+  --cv-border: rgba(255, 255, 255, 0.08);
+  --cv-shadow-card: 0 8px 32px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --cv-shadow-float: 0 16px 48px rgba(0, 0, 0, 0.45);
+}

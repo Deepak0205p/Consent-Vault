@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, Printer, X } from "lucide-react";
+import { Download, Printer } from "lucide-react";
+import { GlassModal } from "@/src/components/GlassModal";
 
 export interface ReceiptPayload {
   receipt_id?: string;
@@ -50,69 +51,81 @@ export function DesktopReceiptModal({ receipt, onClose }: DesktopReceiptModalPro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-6 backdrop-blur-sm print:bg-white print:p-0 cv-fade">
-      <div className="w-full max-w-xl rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xl print:max-w-none print:rounded-none print:border-0 print:shadow-none">
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0F766E]">
-              {receipt.notice_version ?? receipt.receiptVersion ?? "dpdp-rule3-aligned-v1"}
-            </p>
-            <h3 className="mt-1 text-lg font-semibold text-[#0F172A]">
-              Consent Receipt
-            </h3>
-            <p className="font-mono text-xs text-[#64748B]">{receiptId}</p>
-          </div>
+    <GlassModal
+      open
+      onClose={onClose}
+      title="Consent Receipt"
+      closeOnOverlayClick
+      widthClass="sm:max-w-xl"
+      footer={
+        <div className="flex items-center justify-end gap-2.5 print:hidden">
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] print:hidden"
-            aria-label="Close receipt"
+            onClick={handleDownloadJson}
+            className="cv-btn cv-btn-secondary h-10 px-4 text-xs"
           >
-            <X className="h-4 w-4" />
+            <Download className="h-3.5 w-3.5" />
+            Download JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="cv-btn cv-btn-primary h-10 px-4 text-xs"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Print / Save PDF
           </button>
         </div>
+      }
+    >
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="cv-badge cv-badge-trust">
+            {receipt.notice_version ?? receipt.receiptVersion ?? "dpdp-rule3-aligned-v1"}
+          </span>
+          <span className="font-mono text-xs text-[var(--cv-text-muted)]">
+            {receiptId}
+          </span>
+        </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-          <div className="rounded-lg bg-[#F8FAFC] p-3">
-            <span className="text-[#64748B]">Verifier</span>
-            <p className="mt-0.5 font-medium text-[#0F172A]">
+        <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="glass-inset p-3">
+            <span className="cv-caption">Verifier</span>
+            <p className="mt-0.5 font-semibold text-[var(--cv-text-primary)]">
               {receipt.recipient_verifier ?? receipt.verifierName ?? "—"}
             </p>
           </div>
-          <div className="rounded-lg bg-[#F8FAFC] p-3">
-            <span className="text-[#64748B]">Purpose</span>
-            <p className="mt-0.5 font-medium text-[#0F172A]">
+          <div className="glass-inset p-3">
+            <span className="cv-caption">Purpose</span>
+            <p className="mt-0.5 font-semibold text-[var(--cv-text-primary)]">
               {receipt.specified_purpose ?? receipt.purpose ?? "—"}
             </p>
           </div>
-          <div className="rounded-lg bg-[#F8FAFC] p-3">
-            <span className="text-[#64748B]">Watermark Code</span>
-            <p className="mt-0.5 font-mono font-medium text-[#0F172A]">
+          <div className="glass-inset p-3">
+            <span className="cv-caption">Watermark Code</span>
+            <p className="mt-0.5 font-mono font-semibold text-[var(--cv-text-primary)]">
               {receipt.watermark_code ?? "—"}
             </p>
           </div>
-          <div className="rounded-lg bg-[#F8FAFC] p-3">
-            <span className="text-[#64748B]">QR Sanitized</span>
-            <p className="mt-0.5 font-medium text-[#0F766E]">
+          <div className="glass-inset p-3">
+            <span className="cv-caption">QR Sanitized</span>
+            <p className="mt-0.5 font-semibold text-[var(--cv-accent)]">
               {receipt.qr_sanitized === false ? "No" : "Yes"}
             </p>
           </div>
         </div>
 
-        <div className="mt-4 space-y-2.5 text-xs">
+        <div className="space-y-3 text-xs">
           <div>
-            <p className="font-medium text-[#0F172A]">
-              Disclosed Fields ({disclosed.length})
+            <p className="cv-label">
+              Disclosed to verifier ({disclosed.length})
             </p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-2">
               {disclosed.length === 0 ? (
-                <span className="text-[#64748B]">None</span>
+                <span className="cv-caption">None</span>
               ) : (
                 disclosed.map((f) => (
-                  <span
-                    key={f}
-                    className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-medium text-[#2563EB]"
-                  >
+                  <span key={f} className="cv-badge cv-badge-info">
                     {f}
                   </span>
                 ))
@@ -122,15 +135,12 @@ export function DesktopReceiptModal({ receipt, onClose }: DesktopReceiptModalPro
 
           {withheld.length > 0 && (
             <div>
-              <p className="font-medium text-[#0F172A]">
-                Withheld Fields ({withheld.length})
+              <p className="cv-label">
+                Withheld from verifier ({withheld.length})
               </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {withheld.map((f) => (
-                  <span
-                    key={f}
-                    className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 font-medium text-[#0F766E]"
-                  >
+                  <span key={f} className="cv-badge cv-badge-trust">
                     {f}
                   </span>
                 ))}
@@ -139,31 +149,12 @@ export function DesktopReceiptModal({ receipt, onClose }: DesktopReceiptModalPro
           )}
 
           {receipt.audit_head_hash && (
-            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 font-mono text-[11px] text-[#64748B] break-all">
+            <div className="glass-inset p-3 font-mono text-[11px] text-[var(--cv-text-muted)] break-all">
               audit_head: {receipt.audit_head_hash}
             </div>
           )}
         </div>
-
-        <div className="mt-5 flex items-center justify-end gap-2.5 border-t border-[#E2E8F0] pt-4 print:hidden">
-          <button
-            type="button"
-            onClick={handleDownloadJson}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 text-xs font-medium text-white hover:bg-slate-800"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Print / Save PDF
-          </button>
-        </div>
       </div>
-    </div>
+    </GlassModal>
   );
 }

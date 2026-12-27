@@ -8,13 +8,17 @@ import {
   FolderLock,
   Link2,
   LogOut,
+  Moon,
   Plus,
   ScanLine,
   Search,
   ShieldCheck,
+  Sun,
   UserCircle2,
   X,
 } from "lucide-react";
+import { AppBackdrop } from "@/src/components/AppBackdrop";
+import { useTheme } from "@/src/components/ThemeProvider";
 import type {
   DashboardTab,
   DocFormat,
@@ -79,6 +83,7 @@ const TAB_TITLES: Record<DashboardTab, string> = {
 
 export function DesktopDashboard(props: DesktopDashboardProps) {
   const { activeTab, onTabChange, documents, shares, profile } = props;
+  const { theme, toggleTheme } = useTheme();
   const activeShareCount = shares.filter((s) => s.status === "active").length;
   const hasActiveFilters =
     props.formatFilter !== "all" ||
@@ -86,52 +91,77 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
     props.searchQuery.trim().length > 0;
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <aside className="sticky top-0 flex h-screen w-[240px] shrink-0 flex-col justify-between border-r border-[#E2E8F0] bg-white">
+    <div className="relative flex min-h-screen text-[var(--cv-text-primary)]">
+      <AppBackdrop />
+      <aside className="glass-strong sticky top-4 z-20 my-4 ml-4 flex h-[calc(100vh-2rem)] w-[76px] shrink-0 flex-col justify-between overflow-hidden rounded-[var(--cv-radius-xl)] transition-[width] duration-200 xl:w-[264px]">
         <div>
-          <div className="flex h-16 items-center gap-2.5 border-b border-[#E2E8F0] px-5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] text-white">
-              <ShieldCheck className="h-4 w-4" strokeWidth={2.2} />
+          <div className="flex h-16 items-center justify-center gap-3 border-b border-[var(--cv-glass-divider)] px-4 xl:justify-start xl:px-5">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--cv-primary), var(--cv-accent))",
+              }}
+            >
+              <ShieldCheck className="h-5 w-5" strokeWidth={2.2} />
             </div>
-            <span className="text-[15px] font-semibold tracking-tight text-[#0F172A]">
+            <span className="cv-h3 hidden truncate xl:inline">
               ConsentVault
             </span>
           </div>
 
-          <div className="space-y-2 px-4 pb-2 pt-4">
+          <div className="space-y-2.5 px-3 pb-2 pt-4 xl:px-4">
             <button
               type="button"
               onClick={props.onOpenUpload}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] cv-press"
+              title="Upload Document"
+              aria-label="Upload Document"
+              className="cv-btn cv-btn-primary w-full px-0 xl:px-[18px]"
             >
-              <Plus className="h-4 w-4" />
-              Upload Document
+              <Plus className="h-4 w-4 shrink-0" />
+              <span className="hidden xl:inline">Upload Document</span>
             </button>
             <button
               type="button"
               onClick={props.onOpenScan}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] text-xs font-semibold text-[#0F766E] transition-colors hover:bg-[#CCFBF1]"
+              title="Scan Document"
+              aria-label="Scan Document"
+              className="cv-btn cv-btn-secondary w-full px-0 xl:px-[18px]"
             >
-              <Camera className="h-3.5 w-3.5" />
-              Scan Document
+              <Camera className="h-4 w-4 shrink-0" />
+              <span className="hidden xl:inline">Scan Document</span>
             </button>
           </div>
 
-          <nav className="space-y-1 px-3 py-2" aria-label="Vault navigation">
+          <nav className="space-y-1.5 px-2.5 py-3 xl:px-3" aria-label="Vault navigation">
             <button
               type="button"
               onClick={() => onTabChange("documents")}
-              className={`flex h-9 w-full items-center justify-between rounded-lg px-3 text-sm font-medium transition-colors ${
+              aria-current={activeTab === "documents" ? "page" : undefined}
+              title="Documents"
+              className={`relative flex h-11 w-full items-center justify-center rounded-[12px] px-2 text-sm font-medium transition-colors duration-[180ms] xl:justify-between xl:px-3 ${
                 activeTab === "documents"
-                  ? "bg-[#F1F5F9] text-[#0F172A]"
-                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  ? "bg-[var(--cv-primary-soft)] text-[var(--cv-text-primary)]"
+                  : "text-[var(--cv-text-secondary)] hover:bg-[var(--cv-surface-glass-inner)] hover:text-[var(--cv-text-primary)]"
               }`}
             >
+              {activeTab === "documents" && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-[var(--cv-primary)]"
+                />
+              )}
               <span className="flex items-center gap-2.5">
-                <FolderLock className="h-4 w-4" />
-                Documents
+                <FolderLock className="h-4 w-4 shrink-0" />
+                <span className="hidden xl:inline">Documents</span>
               </span>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-[#64748B] border border-[#E2E8F0] tabular-nums">
+              <span
+                className={`hidden rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums xl:inline ${
+                  activeTab === "documents"
+                    ? "bg-[var(--cv-primary-soft)] text-[var(--cv-primary)]"
+                    : "bg-[var(--cv-surface-glass-inner)] text-[var(--cv-text-muted)]"
+                }`}
+              >
                 {documents.length}
               </span>
             </button>
@@ -139,78 +169,59 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
             <button
               type="button"
               onClick={() => onTabChange("shares")}
-              className={`flex h-9 w-full items-center justify-between rounded-lg px-3 text-sm font-medium transition-colors ${
+              aria-current={activeTab === "shares" ? "page" : undefined}
+              title="Active Shares"
+              className={`relative flex h-11 w-full items-center justify-center rounded-[12px] px-2 text-sm font-medium transition-colors duration-[180ms] xl:justify-between xl:px-3 ${
                 activeTab === "shares"
-                  ? "bg-[#F1F5F9] text-[#0F172A]"
-                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                  ? "bg-[var(--cv-primary-soft)] text-[var(--cv-text-primary)]"
+                  : "text-[var(--cv-text-secondary)] hover:bg-[var(--cv-surface-glass-inner)] hover:text-[var(--cv-text-primary)]"
               }`}
             >
+              {activeTab === "shares" && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-[var(--cv-primary)]"
+                />
+              )}
               <span className="flex items-center gap-2.5">
-                <Link2 className="h-4 w-4" />
-                Active Shares
+                <Link2 className="h-4 w-4 shrink-0" />
+                <span className="hidden xl:inline">Active Shares</span>
               </span>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-[#64748B] border border-[#E2E8F0] tabular-nums">
+              <span
+                className={`hidden rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums xl:inline ${
+                  activeTab === "shares"
+                    ? "bg-[var(--cv-primary-soft)] text-[var(--cv-primary)]"
+                    : "bg-[var(--cv-surface-glass-inner)] text-[var(--cv-text-muted)]"
+                }`}
+              >
                 {activeShareCount}
               </span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => onTabChange("issuer")}
-              className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors ${
-                activeTab === "issuer"
-                  ? "bg-[#F1F5F9] text-[#0F172A]"
-                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-              }`}
-            >
-              <BadgeCheck className="h-4 w-4" />
-              Issuer Studio
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onTabChange("profile")}
-              className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors ${
-                activeTab === "profile"
-                  ? "bg-[#F1F5F9] text-[#0F172A]"
-                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-              }`}
-            >
-              <UserCircle2 className="h-4 w-4" />
-              Profile
-            </button>
-
-            <Link
-              href="/qr-xray"
-              className="flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-            >
-              <ScanLine className="h-4 w-4" />
-              QR X-Ray
-            </Link>
           </nav>
         </div>
 
-        <div className="border-t border-[#E2E8F0] p-3">
-          <div className="flex items-center gap-2.5">
+        <div className="border-t border-[var(--cv-glass-divider)] p-3">
+          <div className="glass-inset flex items-center justify-center gap-2.5 p-2 xl:justify-start">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-xs font-semibold text-white">
               {getInitials(profile.displayName)}
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1 truncate text-xs font-semibold text-[#0F172A]">
+            <div className="hidden min-w-0 flex-1 xl:block">
+              <p className="flex items-center gap-1 truncate text-xs font-semibold text-[var(--cv-text-primary)]">
                 <span className="truncate">{profile.displayName}</span>
                 {profile.emailVerified && (
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--cv-accent)]" />
                 )}
               </p>
-              <p className="truncate text-[11px] text-[#64748B]">
+              <p className="truncate text-[11px] text-[var(--cv-text-muted)]">
                 {profile.email}
               </p>
             </div>
             <button
               type="button"
               aria-label="Sign out"
+              title="Sign out"
               onClick={props.onSignOut}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--cv-text-secondary)] transition-colors hover:bg-[var(--cv-danger-soft)] hover:text-[var(--cv-danger)] xl:flex"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -218,29 +229,29 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#E2E8F0] bg-white/90 px-8 backdrop-blur">
-          <h1 className="text-lg font-semibold tracking-[-0.02em] text-[#0F172A]">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="glass-strong sticky top-0 z-20 mx-4 mt-4 flex h-16 items-center justify-between rounded-[var(--cv-radius-lg)] px-6">
+          <h1 className="cv-h2">
             {TAB_TITLES[activeTab]}
           </h1>
 
           <div className="flex items-center gap-3">
             {activeTab === "documents" && (
-              <div className="relative w-64">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+              <div className="relative w-[clamp(200px,26vw,320px)]">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--cv-text-muted)]" />
                 <input
                   type="text"
                   value={props.searchQuery}
                   onChange={(e) => props.onSearchChange(e.target.value)}
                   placeholder="Search files"
-                  className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-8 pr-8 text-xs text-[#0F172A] outline-none focus:border-[#2563EB] focus:bg-white"
+                  className="cv-input h-10 w-full pl-9 pr-8 text-xs"
                 />
                 {props.searchQuery && (
                   <button
                     type="button"
                     aria-label="Clear search"
                     onClick={() => props.onSearchChange("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748B]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--cv-text-muted)]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -248,15 +259,29 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
               </div>
             )}
 
+            <button
+              type="button"
+              aria-label="Toggle theme"
+              title="Toggle theme"
+              onClick={toggleTheme}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cv-border)] bg-[var(--cv-surface-glass-inner)] text-[var(--cv-text-secondary)] transition-colors hover:text-[var(--cv-text-primary)]"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+
             {profile.emailVerified ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#99F6E4] bg-[#F0FDFA] px-2.5 py-1 text-xs font-medium text-[#0F766E]">
+              <span className="cv-badge cv-badge-trust">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Verified
               </span>
             ) : (
               <Link
                 href="/verify-email"
-                className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F1F5F9] px-2.5 py-1 text-xs font-medium text-[#334155]"
+                className="cv-badge cv-badge-warn"
               >
                 Unverified
               </Link>

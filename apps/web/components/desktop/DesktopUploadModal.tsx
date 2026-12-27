@@ -7,6 +7,7 @@ import { detectDocFormat, formatBytes, getFormatMeta } from "@/lib/fileFormat";
 import { categorizeStudentDocument } from "@/lib/studentDocuments";
 import { apiFetch } from "@/src/lib/api";
 import { compressScanCanvas } from "@/src/lib/docScanner";
+import { GlassModal } from "@/src/components/GlassModal";
 
 interface DesktopUploadModalProps {
   open: boolean;
@@ -109,8 +110,6 @@ export function DesktopUploadModal({
     }
     setError(null);
     setFile(selected);
-    const base = selected.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
-    setTitle(base);
   };
 
   const handleSave = async () => {
@@ -305,28 +304,33 @@ export function DesktopUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-6 backdrop-blur-[2px] cv-fade">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Upload Document"
-        className="cv-modal-panel w-full max-w-2xl rounded-2xl border border-[#E2E8F0] bg-white shadow-xl"
-      >
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">
-            Upload Document
-          </h2>
+    <GlassModal
+      open={open}
+      onClose={onClose}
+      title="Upload Document"
+      closeOnOverlayClick={false}
+      widthClass="sm:max-w-[560px]"
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
           <button
             type="button"
-            aria-label="Close"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#475569] hover:bg-[#F1F5F9]"
+            className="cv-btn cv-btn-ghost"
           >
-            <X className="h-4 w-4" />
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!file || !title.trim() || !verifiedChecked || saving}
+            onClick={handleSave}
+            className="cv-btn cv-btn-primary"
+          >
+            {saving ? "Saving…" : "Save to Vault"}
           </button>
         </div>
-
-        <div className="space-y-5 p-6">
+      }
+    >
+      <div className="space-y-4">
           <input
             ref={inputRef}
             type="file"
@@ -349,32 +353,36 @@ export function DesktopUploadModal({
                 setDragging(false);
                 handleSelectFile(e.dataTransfer.files?.[0] ?? null);
               }}
-              className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed py-10 transition-colors ${
+              className={`glass-inset flex w-full flex-col items-center justify-center rounded-[var(--cv-radius-md)] border-[1.5px] border-dashed py-10 transition-colors ${
                 dragging
-                  ? "border-[#2563EB] bg-[#EFF6FF]"
-                  : "border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#94A3B8]"
+                  ? "border-solid border-[var(--cv-primary)] bg-[var(--cv-primary-soft)]"
+                  : "border-[var(--cv-primary)]/40 hover:border-[var(--cv-primary)]"
               }`}
             >
-              <UploadCloud className="h-8 w-8 text-[#2563EB]" />
-              <p className="mt-2 text-sm font-medium text-[#0F172A]">
-                Drop file here or click to browse
+              <div
+                className="flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-sm"
+                style={{
+                  background:
+                    "linear-gradient(135deg, var(--cv-primary), var(--cv-accent))",
+                }}
+              >
+                <UploadCloud className="h-6 w-6" />
+              </div>
+              <p className="mt-3 text-sm font-semibold text-[var(--cv-text-primary)]">
+                Drop your file here
               </p>
-              <p className="mt-1 text-xs text-[#64748B]">
-                PDF, Images, JSON, Text, DOCX, CSV, up to 25 MB
+              <p className="cv-caption mt-1">
+                PDF or Images (PNG, JPG, WebP) — up to 25 MB
               </p>
             </button>
           ) : (
-            <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+            <div className="glass-inset flex items-center justify-between px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-[#0F172A]">
+                <p className="truncate text-sm font-medium text-[var(--cv-text-primary)]">
                   {file.name}
                 </p>
-                <div className="mt-1 flex items-center gap-2 text-xs text-[#64748B]">
-                  <span
-                    className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                      getFormatMeta(detectDocFormat(file)).badgeClass
-                    }`}
-                  >
+                <div className="mt-1 flex items-center gap-2 text-xs text-[var(--cv-text-muted)]">
+                  <span className="cv-badge cv-badge-info">
                     {getFormatMeta(detectDocFormat(file)).label}
                   </span>
                   <span>{formatBytes(file.size)}</span>
@@ -383,7 +391,7 @@ export function DesktopUploadModal({
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}
-                className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A]"
+                className="cv-btn cv-btn-secondary h-9 px-3 text-xs"
               >
                 Change
               </button>
@@ -417,7 +425,7 @@ export function DesktopUploadModal({
           <div>
             <label
               htmlFor="desktop-upload-title"
-              className="mb-1.5 block text-xs font-medium text-[#475569]"
+              className="cv-label mb-1.5 block"
             >
               Document Title
             </label>
@@ -427,41 +435,27 @@ export function DesktopUploadModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="B.Tech Marksheet"
-              className="h-10 w-full rounded-lg border border-[#E2E8F0] px-3 text-sm text-[#0F172A] outline-none focus:border-[#2563EB]"
+              className="cv-input w-full px-3.5"
             />
           </div>
 
-          <label className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm text-[#0F172A] cursor-pointer">
-            <span>Extracted details are correct and verified by me</span>
+          <label className="glass-inset flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-[var(--cv-text-primary)]">
+                Extracted details are correct and verified by me
+              </p>
+              <p className="cv-caption mt-0.5">
+                Required before saving — this attestation is stored in the audit trail.
+              </p>
+            </div>
             <input
               type="checkbox"
               checked={verifiedChecked}
               onChange={(e) => setVerifiedChecked(e.target.checked)}
-              className="h-4 w-4 accent-[#0F766E]"
+              className="h-4 w-4 shrink-0 accent-[var(--cv-accent)]"
             />
           </label>
         </div>
-
-        <div className="flex items-center justify-end border-t border-[#E2E8F0] px-6 py-4">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-9 rounded-lg border border-[#E2E8F0] bg-white px-4 text-xs font-medium text-[#0F172A]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={!file || !title.trim() || !verifiedChecked || saving}
-              onClick={handleSave}
-              className="h-9 rounded-lg bg-[#2563EB] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-50 cv-press"
-            >
-              {saving ? "Extracting & Saving..." : "Save to Vault"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </GlassModal>
   );
 }

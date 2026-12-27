@@ -28,6 +28,7 @@ interface ClaimResponse {
   allowedFields: string[];
   disclosedFields?: string[];
   withheldFields?: string[];
+  fieldValues?: Record<string, string>;
   predicate?: { status?: string; field?: string } | null;
   viewsUsed: number;
   maxViews: number;
@@ -175,15 +176,9 @@ export function MobileVerifier() {
 
   if (revoked) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#0F172A] p-6 text-white safe-area-mobile">
-        <div className="w-full max-w-[390px] rounded-2xl border border-slate-700 bg-slate-900 p-7 text-center">
-          <ShieldAlert className="mx-auto h-10 w-10 text-[#DC2626]" />
-          <h1 className="mt-4 text-lg font-semibold">
-            ACCESS REVOKED (HTTP 403)
-          </h1>
-          <p className="mt-2 text-xs text-slate-400">
-            This proof session is permanently closed.
-          </p>
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[#F8FAFC] p-6 safe-area-mobile">
+        <div className="w-full max-w-[390px] rounded-2xl border border-[#E2E8F0] bg-white p-7 text-center shadow-sm">
+          <h1 className="text-lg font-semibold text-[#0F172A]">Link expired</h1>
         </div>
       </main>
     );
@@ -227,15 +222,11 @@ export function MobileVerifier() {
           </p>
         ) : !claim && meta ? (
           <div className="mt-5 space-y-4">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDFA] px-2.5 py-0.5 text-xs font-medium text-[#0F766E]">
-              <BadgeCheck className="h-3.5 w-3.5" />
-              Bot-Safe Preview (0 views burned)
-            </span>
             <h1 className="text-lg font-semibold text-[#0F172A]">
               {meta.purpose}
             </h1>
             <p className="text-xs text-[#64748B]">
-              {meta.verifierName} · Views {meta.viewsUsed}/{meta.maxViews}
+              {meta.verifierName} · {meta.viewsUsed}/{meta.maxViews}
             </p>
             <button
               type="button"
@@ -244,61 +235,29 @@ export function MobileVerifier() {
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] text-base font-medium text-white disabled:opacity-60"
             >
               <Eye className="h-4 w-4" />
-              {claiming ? "Verifying..." : "Reveal & Verify Proof"}
+              {claiming ? "Verifying..." : "Reveal"}
             </button>
           </div>
         ) : claim ? (
           <div className="mt-5 space-y-4">
-            <div className="flex items-center justify-between text-xs">
-              <span className="rounded-full bg-[#F0FDFA] px-2.5 py-0.5 font-medium text-[#0F766E]">
-                QR Stripped
-              </span>
+            <div className="flex items-center justify-end text-xs">
               <span className="font-mono text-[#475569] tabular-nums">
-                View {claim.viewsUsed}/{claim.maxViews}
+                {claim.viewsUsed}/{claim.maxViews}
               </span>
             </div>
-            <div className="divide-y divide-[#E2E8F0] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5">
+            <div className="divide-y divide-[var(--cv-glass-divider)] rounded-xl border border-[var(--cv-border)] bg-[var(--cv-surface-glass-inner)] px-3.5">
               {claim.allowedFields.map((field) => (
                 <div
                   key={field}
-                  className="flex items-center justify-between py-3 text-sm"
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
-                  <span className="text-[#475569]">{field}</span>
-                  <Lock className="h-3.5 w-3.5 text-[#0F766E]" />
+                  <span className="text-[var(--cv-text-secondary)]">{field}</span>
+                  <span className="truncate font-semibold text-[var(--cv-text-primary)]">
+                    {claim.fieldValues?.[field] ?? "—"}
+                  </span>
                 </div>
               ))}
             </div>
-
-            {(() => {
-              const disclosed = claim.disclosedFields ?? claim.allowedFields;
-              const withheld = claim.withheldFields ?? [];
-              const total = disclosed.length + withheld.length;
-              const pct = total > 0 ? Math.round((withheld.length / total) * 100) : 0;
-              const disclosedPct = total > 0 ? 100 - pct : 0;
-              if (withheld.length === 0) return null;
-              return (
-                <div className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] p-3.5 space-y-2">
-                  <p className="text-xs font-semibold text-[#0F766E]">
-                    {withheld.length} sensitive fields kept private · {pct}% less PII shared
-                  </p>
-                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-white">
-                    <div className="bg-[#2563EB]" style={{ width: `${disclosedPct}%` }} />
-                    <div className="bg-[#0F766E]" style={{ width: `${pct}%` }} />
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {withheld.map((f) => (
-                      <span
-                        key={f}
-                        className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#0F766E] border border-[#99F6E4]"
-                      >
-                        <Lock className="h-2.5 w-2.5" />
-                        {f}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
 
             {claim.predicate?.status === "INCONCLUSIVE" && (
               <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3.5 space-y-2">

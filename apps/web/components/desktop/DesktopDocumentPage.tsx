@@ -19,6 +19,7 @@ import { formatBytes, triggerFileDownload } from "@/lib/fileFormat";
 import { buildStudentTemplateData } from "@/lib/studentDocuments";
 import { DesktopCvDigitalView } from "@/components/desktop/DesktopCvDigitalView";
 import { PdfCanvasViewer } from "@/components/PdfCanvasViewer";
+import { AppBackdrop } from "@/src/components/AppBackdrop";
 import { DesktopShareModal } from "@/components/desktop/DesktopShareModal";
 
 export interface DesktopDocumentPageProps {
@@ -246,27 +247,31 @@ export function DesktopDocumentPage({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
-      <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E2E8F0] bg-white px-6">
-        <div className="flex min-w-0 items-center gap-4">
+    <div className="relative flex min-h-screen flex-col text-[var(--cv-text-primary)]">
+      <AppBackdrop />
+      <header className="glass-strong sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 rounded-none border-x-0 border-t-0 px-6">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] cv-press"
+            className="cv-btn cv-btn-ghost h-9 shrink-0 px-3 text-xs"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back
           </button>
-          <h1 className="truncate text-base font-semibold tracking-[-0.01em] text-[#0F172A]">
+          <h1 title={doc.title} className="cv-h3 truncate">
             {doc.title}
           </h1>
+          <span className="cv-badge cv-badge-trust hidden shrink-0 lg:inline-flex">
+            Self uploaded and verified by owner
+          </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setShareOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-xs font-medium text-white hover:bg-[#1D4ED8] cv-press"
+            className="cv-btn cv-btn-primary h-9 px-3.5 text-xs"
           >
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             Share
@@ -278,7 +283,7 @@ export function DesktopDocumentPage({
                 type="button"
                 disabled={deleting}
                 onClick={() => onDelete(doc.id)}
-                className="inline-flex h-9 items-center rounded-lg bg-[#DC2626] px-3 text-xs font-medium text-white hover:bg-[#B91C1C] disabled:opacity-50 cv-press"
+                className="cv-btn cv-btn-danger h-9 px-3 text-xs"
               >
                 {deleting ? "Deleting..." : "Confirm Delete"}
               </button>
@@ -286,7 +291,7 @@ export function DesktopDocumentPage({
                 type="button"
                 disabled={deleting}
                 onClick={() => setConfirmDelete(false)}
-                className="inline-flex h-9 items-center rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]"
+                className="cv-btn cv-btn-secondary h-9 px-3 text-xs"
               >
                 Cancel
               </button>
@@ -295,7 +300,7 @@ export function DesktopDocumentPage({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2] cv-press"
+              className="cv-btn cv-btn-ghost h-9 px-3 text-xs text-[var(--cv-danger)] hover:bg-[var(--cv-danger-soft)]"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Delete
@@ -304,20 +309,21 @@ export function DesktopDocumentPage({
         </div>
       </header>
 
-      <div className="flex flex-1">
+      <div className="relative z-10 flex flex-1">
         <aside
           aria-label="Document view options"
-          className="sticky top-16 flex h-[calc(100vh-4rem)] w-[240px] shrink-0 flex-col justify-between border-r border-[#E2E8F0] bg-white p-4"
+          className="glass-strong sticky top-16 flex h-[calc(100vh-4rem)] w-[240px] shrink-0 flex-col justify-between rounded-none border-y-0 border-l-0 p-4"
         >
-          <div className="space-y-1.5">
+          <div className="space-y-1.5" role="tablist" aria-label="View mode">
             <button
               type="button"
-              aria-pressed={mode === "original"}
+              role="tab"
+              aria-selected={mode === "original"}
               onClick={() => setMode("original")}
               className={`flex h-10 w-full items-center rounded-lg px-3.5 text-sm font-medium transition-colors cv-press ${
                 mode === "original"
-                  ? "bg-[#0F172A] text-white"
-                  : "text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                  ? "bg-[var(--cv-primary-soft)] text-[var(--cv-primary)]"
+                  : "text-[var(--cv-text-secondary)] hover:bg-[var(--cv-surface-glass-inner)] hover:text-[var(--cv-text-primary)]"
               }`}
             >
               Original

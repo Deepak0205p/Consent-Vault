@@ -6,11 +6,15 @@ import {
   Camera,
   FolderLock,
   Link2,
+  Moon,
   Plus,
   ScanLine,
   ShieldCheck,
+  Sun,
   UserCircle2,
 } from "lucide-react";
+import { AppBackdrop } from "@/src/components/AppBackdrop";
+import { useTheme } from "@/src/components/ThemeProvider";
 import type {
   DashboardTab,
   DocFormat,
@@ -68,40 +72,52 @@ const TAB_LABELS: Record<DashboardTab, string> = {
 
 export function MobileDashboard(props: MobileDashboardProps) {
   const { activeTab, onTabChange } = props;
+  const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className="flex min-h-[100dvh] flex-col overflow-x-hidden bg-[#F8FAFC] text-[#0F172A]">
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#E2E8F0] bg-white px-4">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F172A] text-white">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-x-hidden text-[var(--cv-text-primary)]">
+      <AppBackdrop />
+      <header className="glass-strong sticky top-0 z-20 flex h-14 items-center justify-between rounded-none border-x-0 border-t-0 px-4">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-white"
+            style={{
+              background:
+                "linear-gradient(135deg, var(--cv-primary), var(--cv-accent))",
+            }}
+          >
             <ShieldCheck className="h-4 w-4" strokeWidth={2.2} />
           </div>
-          <span className="text-sm font-semibold text-[#0F172A]">
+          <span className="text-sm font-semibold text-[var(--cv-text-primary)]">
             {TAB_LABELS[activeTab]}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label="Toggle theme"
+            onClick={toggleTheme}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cv-border)] bg-[var(--cv-surface-glass-inner)] text-[var(--cv-text-secondary)]"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
           <button
             type="button"
             aria-label="Scan Document"
             onClick={props.onOpenScan}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cv-border)] bg-[var(--cv-surface-glass-inner)] text-[var(--cv-text-primary)]"
           >
             <Camera className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Upload Document"
-            onClick={props.onOpenUpload}
-            className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#2563EB] text-white"
-          >
-            <Plus className="h-5 w-5" />
           </button>
         </div>
       </header>
 
-      <main className="flex-1 px-4 pb-24 pt-4">
+      <main className="relative z-10 flex-1 px-4 pb-28 pt-4">
         {activeTab === "documents" ? (
           <MobileDocumentList
             documents={props.filteredDocuments}
@@ -138,42 +154,50 @@ export function MobileDashboard(props: MobileDashboardProps) {
       </main>
 
       <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-[64px] items-center justify-around border-t border-[#E2E8F0] bg-white pb-[env(safe-area-inset-bottom)]"
+        aria-label="Vault navigation"
+        className="glass-strong fixed inset-x-4 bottom-3 z-30 mx-auto flex h-[64px] max-w-[360px] items-center justify-around rounded-[22px] px-4 pb-[env(safe-area-inset-bottom)]"
       >
-        {(
-          [
-            { key: "documents", label: "Documents", Icon: FolderLock },
-            { key: "shares", label: "Shares", Icon: Link2 },
-            { key: "issuer", label: "Issuer", Icon: BadgeCheck },
-            { key: "profile", label: "Profile", Icon: UserCircle2 },
-          ] as const
-        ).map(({ key, label, Icon }) => {
-          const active = activeTab === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onTabChange(key)}
-              className={`relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium ${
-                active ? "text-[#2563EB]" : "text-[#64748B]"
-              }`}
-            >
-              {active && (
-                <span className="absolute top-0 h-[2px] w-8 rounded-b bg-[#2563EB]" />
-              )}
-              <Icon className="h-5 w-5" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-        <Link
-          href="/qr-xray"
-          className="relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium text-[#64748B]"
+        <button
+          type="button"
+          onClick={() => onTabChange("documents")}
+          aria-current={activeTab === "documents" ? "page" : undefined}
+          className={`flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+            activeTab === "documents"
+              ? "text-[var(--cv-primary)]"
+              : "text-[var(--cv-text-muted)]"
+          }`}
         >
-          <ScanLine className="h-5 w-5" />
-          <span>QR X-Ray</span>
-        </Link>
+          <FolderLock className="h-5 w-5" />
+          <span>Documents</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label="Upload Document"
+          onClick={props.onOpenUpload}
+          className="-mt-6 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95"
+          style={{
+            background:
+              "linear-gradient(135deg, var(--cv-primary), var(--cv-primary-hover))",
+            boxShadow: "0 8px 20px var(--cv-primary-shadow)",
+          }}
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onTabChange("shares")}
+          aria-current={activeTab === "shares" ? "page" : undefined}
+          className={`flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+            activeTab === "shares"
+              ? "text-[var(--cv-primary)]"
+              : "text-[var(--cv-text-muted)]"
+          }`}
+        >
+          <Link2 className="h-5 w-5" />
+          <span>Shares</span>
+        </button>
       </nav>
 
       <MobileUploadSheet
