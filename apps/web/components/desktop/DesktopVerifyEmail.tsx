@@ -15,7 +15,7 @@ export function DesktopVerifyEmail() {
   const { user, refreshUser, signOutUser } = useAuth();
   const [checking, setChecking] = useState(false);
   const [resending, setResending] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
+  const [cooldown, setCooldown] = useState(60);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {

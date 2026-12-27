@@ -142,16 +142,16 @@ textarea:focus-visible {
 
 @keyframes cv-scanline {
   0% {
-    transform: translate3d(0, 0%, 0);
-    opacity: 0.7;
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
   }
-  50% {
-    transform: translate3d(0, 96%, 0);
-    opacity: 1;
+  12%,
+  88% {
+    opacity: 0.9;
   }
   100% {
-    transform: translate3d(0, 0%, 0);
-    opacity: 0.7;
+    transform: translate3d(0, 260px, 0);
+    opacity: 0;
   }
 }
 
@@ -193,7 +193,15 @@ textarea:focus-visible {
 }
 
 .cv-scanline {
-  animation: cv-scanline 2.4s var(--cv-ease) infinite;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 10;
+  background: linear-gradient(90deg, transparent 0%, #0f766e 50%, transparent 100%);
+  box-shadow: 0 0 10px rgba(15, 118, 110, 0.35);
+  animation: cv-scanline 2.6s var(--cv-ease) infinite;
 }
 
 .cv-press {

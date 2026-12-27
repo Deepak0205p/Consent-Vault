@@ -41,13 +41,15 @@ export function checkPurposeFirewall(
   purpose: string,
   requestedFields: string[]
 ): FirewallCheckResult {
+  const lowered = purpose.trim().toLowerCase();
   const normalizedPurpose: PurposeType =
-    purpose === 'internship' ||
-    purpose === 'pg_room' ||
-    purpose === 'hackathon' ||
-    purpose === 'custom'
-      ? purpose
-      : 'custom';
+    lowered === 'internship' || lowered.includes('intern') || lowered.includes('scholarship')
+      ? 'internship'
+      : lowered === 'pg_room' || lowered.includes('pg') || lowered.includes('room') || lowered.includes('hostel')
+        ? 'pg_room'
+        : lowered === 'hackathon' || lowered.includes('hack')
+          ? 'hackathon'
+          : 'custom';
 
   const allowlist = new Set(PURPOSE_ALLOWLIST[normalizedPurpose]);
   const recommendedFields: string[] = [];

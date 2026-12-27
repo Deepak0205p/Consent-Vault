@@ -170,7 +170,8 @@ export function DesktopQrXray(props: QrXrayViewProps) {
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+              <div className="relative overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                {!qrStripped && <div className="cv-scanline pointer-events-none" aria-hidden="true" />}
                 <canvas
                   ref={props.canvasRef}
                   onPointerDown={props.onPointerDown}

@@ -30,7 +30,7 @@ export function MobileQrXray(props: QrXrayViewProps) {
           <Link
             href="/dashboard"
             aria-label="Back to Dashboard"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569]"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569]"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -48,7 +48,7 @@ export function MobileQrXray(props: QrXrayViewProps) {
           type="button"
           onClick={props.onReset}
           aria-label="Reset"
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569]"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569]"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
@@ -59,7 +59,7 @@ export function MobileQrXray(props: QrXrayViewProps) {
           <button
             type="button"
             onClick={() => props.onModeChange("blur")}
-            className={`h-10 rounded-md text-xs font-semibold transition-colors ${
+            className={`h-11 rounded-md text-xs font-semibold transition-colors ${
               mode === "blur"
                 ? "bg-[#0F172A] text-white"
                 : "text-[#475569]"
@@ -70,7 +70,7 @@ export function MobileQrXray(props: QrXrayViewProps) {
           <button
             type="button"
             onClick={() => props.onModeChange("clean")}
-            className={`h-10 rounded-md text-xs font-semibold transition-colors ${
+            className={`h-11 rounded-md text-xs font-semibold transition-colors ${
               mode === "clean"
                 ? "bg-[#0F766E] text-white"
                 : "text-[#475569]"
@@ -81,7 +81,8 @@ export function MobileQrXray(props: QrXrayViewProps) {
         </div>
 
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-3">
-          <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+          <div className="relative overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+            {!qrStripped && <div className="cv-scanline pointer-events-none" aria-hidden="true" />}
             <canvas
               ref={props.canvasRef}
               onPointerDown={props.onPointerDown}
@@ -136,7 +137,7 @@ export function MobileQrXray(props: QrXrayViewProps) {
             <button
               type="button"
               onClick={props.onUseSample}
-              className="mt-2 flex h-10 w-full items-center justify-center rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569]"
+              className="mt-2 flex h-11 w-full items-center justify-center rounded-lg border border-[#E2E8F0] text-xs font-medium text-[#475569]"
             >
               Use Sample ID
             </button>

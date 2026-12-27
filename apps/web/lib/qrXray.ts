@@ -55,10 +55,10 @@ export const DEFAULT_BLUR_RECT: Rect = {
 };
 
 export const DEFAULT_QR_RECT: Rect = {
-  x: 468,
-  y: 122,
-  w: 180,
-  h: 180,
+  x: 458,
+  y: 112,
+  w: 200,
+  h: 200,
 };
 
 export async function renderSampleCardToCanvas(
@@ -181,12 +181,12 @@ export async function renderSampleCardToCanvas(
 
   const qrDataUrl = await QRCode.toDataURL(qrPayload, {
     width: DEFAULT_QR_RECT.w,
-    margin: 2,
+    margin: 3,
     color: {
-      dark: "#0F172A",
+      dark: "#000000",
       light: "#FFFFFF",
     },
-    errorCorrectionLevel: "M",
+    errorCorrectionLevel: "L",
   });
 
   const qrImg = await loadImage(qrDataUrl);
@@ -348,7 +348,23 @@ export function scanCanvasForQr(canvas: HTMLCanvasElement): QrScanResult | null 
       fields.push({ key: "payload", value: code.data });
     }
   } catch {
-    fields.push({ key: "payload", value: code.data });
+    const pairs = code.data
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const kvPairs = pairs
+      .map((p) => {
+        const eq = p.indexOf("=");
+        if (eq <= 0) return null;
+        return { key: p.slice(0, eq).trim(), value: p.slice(eq + 1).trim() };
+      })
+      .filter((x): x is { key: string; value: string } => x !== null);
+
+    if (kvPairs.length >= 2) {
+      fields.push(...kvPairs);
+    } else {
+      fields.push({ key: "payload", value: code.data });
+    }
   }
 
   return {
