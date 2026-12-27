@@ -8,13 +8,13 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, emailVerified } = useAuth();
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/dashboard");
+      router.replace(emailVerified ? "/dashboard" : "/verify-email");
     }
-  }, [loading, user, router]);
+  }, [loading, user, emailVerified, router]);
 
   if (loading || user) {
     return <LoadingScreen />;

@@ -1,3 +1,18 @@
+import { auth } from "@/src/lib/firebase";
+
+const PUBLIC_API_PREFIXES = [
+  "/health",
+  "/api/v/",
+  "/api/audit/verify",
+  "/api/firewall/check",
+];
+
+function isPublicApiPath(path: string): boolean {
+  return PUBLIC_API_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(prefix) || path.startsWith(`${prefix}?`)
+  );
+}
+
 export function getApiBaseUrl(): string {
   const url = process.env.NEXT_PUBLIC_API_URL?.trim();
   if (!url) {
@@ -18,17 +33,32 @@ export async function apiFetch<T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+  const authHeaders: Record<string, string> = {};
+  if (!isPublicApiPath(path)) {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      clearTimeout(timer);
+      throw new Error("Authentication required. Please sign in again.");
+    }
+    const idToken = await currentUser.getIdToken();
+    authHeaders.Authorization = `Bearer ${idToken}`;
+  }
+
   try {
     const res = await fetch(`${getApiBaseUrl()}${path}`, {
       ...options,
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
+        ...authHeaders,
         ...(options.headers ?? {}),
       },
     });
 
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      throw new Error("Session expired or unauthorized. Please sign in again.");
+    }
     if (!res.ok) {
       const errMsg =
         typeof (data as { error?: unknown }).error === "string"
