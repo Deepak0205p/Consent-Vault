@@ -8,17 +8,14 @@ import {
   FolderLock,
   Link2,
   LogOut,
-  Moon,
   Plus,
   ScanLine,
   Search,
   ShieldCheck,
-  Sun,
   UserCircle2,
   X,
 } from "lucide-react";
 import { AppBackdrop } from "@/src/components/AppBackdrop";
-import { useTheme } from "@/src/components/ThemeProvider";
 import type {
   DashboardTab,
   DocFormat,
@@ -83,7 +80,6 @@ const TAB_TITLES: Record<DashboardTab, string> = {
 
 export function DesktopDashboard(props: DesktopDashboardProps) {
   const { activeTab, onTabChange, documents, shares, profile } = props;
-  const { theme, toggleTheme } = useTheme();
   const activeShareCount = shares.filter((s) => s.status === "active").length;
   const hasActiveFilters =
     props.formatFilter !== "all" ||
@@ -258,20 +254,6 @@ export function DesktopDashboard(props: DesktopDashboardProps) {
                 )}
               </div>
             )}
-
-            <button
-              type="button"
-              aria-label="Toggle theme"
-              title="Toggle theme"
-              onClick={toggleTheme}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cv-border)] bg-[var(--cv-surface-glass-inner)] text-[var(--cv-text-secondary)] transition-colors hover:text-[var(--cv-text-primary)]"
-            >
-              {theme === "dark" ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </button>
 
             {profile.emailVerified ? (
               <span className="cv-badge cv-badge-trust">

@@ -6,15 +6,12 @@ import {
   Camera,
   FolderLock,
   Link2,
-  Moon,
   Plus,
   ScanLine,
   ShieldCheck,
-  Sun,
   UserCircle2,
 } from "lucide-react";
 import { AppBackdrop } from "@/src/components/AppBackdrop";
-import { useTheme } from "@/src/components/ThemeProvider";
 import type {
   DashboardTab,
   DocFormat,
@@ -72,7 +69,6 @@ const TAB_LABELS: Record<DashboardTab, string> = {
 
 export function MobileDashboard(props: MobileDashboardProps) {
   const { activeTab, onTabChange } = props;
-  const { theme, toggleTheme } = useTheme();
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col overflow-x-hidden text-[var(--cv-text-primary)]">
@@ -94,18 +90,6 @@ export function MobileDashboard(props: MobileDashboardProps) {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            aria-label="Toggle theme"
-            onClick={toggleTheme}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--cv-border)] bg-[var(--cv-surface-glass-inner)] text-[var(--cv-text-secondary)]"
-          >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" />
-            ) : (
-              <Moon className="h-4 w-4" />
-            )}
-          </button>
           <button
             type="button"
             aria-label="Scan Document"
