@@ -4,6 +4,7 @@ import type { Env, ShareSessionRow } from '../types';
 import { bytesToBase64Url } from '../crypto/sdJwt';
 import { checkPurposeFirewall } from '../services/firewall';
 import { appendAuditEvent, sha256Hex, verifyAuditChain } from '../services/auditChain';
+import { requireFirebaseAuth, type AuthVariables } from '../middleware/auth';
 
 const ANTI_LEAK_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-store',
@@ -54,7 +55,10 @@ function computeWithheldFields(allowedFields: string[]): string[] {
   return KNOWN_SENSITIVE_FIELDS.filter((f) => !allowedSet.has(f));
 }
 
-export const sessionsRouter = new Hono<{ Bindings: Env }>();
+export const sessionsRouter = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+sessionsRouter.use('/sessions', requireFirebaseAuth);
+sessionsRouter.use('/sessions/*', requireFirebaseAuth);
+sessionsRouter.use('/audit/trace', requireFirebaseAuth);
 
 /**
  * POST /api/firewall/check
@@ -103,7 +107,7 @@ sessionsRouter.post('/sessions', async (c) => {
   const expiresAt = now + ttlSeconds * 1000;
   const maxViews = clampInt(body.maxViews, 1, 100, 1);
 
-  const ownerId = body.ownerId?.trim() || 'demo-deepak-rgpv';
+  const ownerId = c.get('authUid');
   const purpose = body.purpose?.trim() || 'custom';
   const verifierName = body.verifierName?.trim() || 'External Verifier';
   const allowedFields = Array.isArray(body.allowedFields) ? body.allowedFields : [];
@@ -369,11 +373,8 @@ sessionsRouter.post('/sessions/:id/respond-approval', async (c) => {
     return c.json({ error: 'INVALID_JSON' }, 400);
   }
 
-  const ownerId = body.ownerId?.trim();
+  const ownerId = c.get('authUid');
   const decision = body.decision;
-  if (!ownerId) {
-    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
-  }
   if (decision !== 'approve_once' && decision !== 'deny') {
     return c.json({ error: 'INVALID_DECISION' }, 400);
   }
@@ -460,10 +461,7 @@ sessionsRouter.post('/sessions/revoke-all', async (c) => {
     return c.json({ error: 'INVALID_JSON' }, 400);
   }
 
-  const ownerId = body.ownerId?.trim();
-  if (!ownerId) {
-    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
-  }
+  const ownerId = c.get('authUid');
 
   const now = Date.now();
   const activeRows = await c.env.DB.prepare(
@@ -523,21 +521,22 @@ sessionsRouter.post('/sessions/revoke-all', async (c) => {
  */
 sessionsRouter.post('/sessions/:id/revoke', async (c) => {
   const sessionId = c.req.param('id');
+  const ownerId = c.get('authUid');
   const now = Date.now();
 
   const res = await c.env.DB.prepare(
     `UPDATE share_sessions
      SET revoked_at = ?
-     WHERE id = ? AND revoked_at IS NULL`
+     WHERE id = ? AND owner_id = ? AND revoked_at IS NULL`
   )
-    .bind(now, sessionId)
+    .bind(now, sessionId, ownerId)
     .run();
 
   if (Number(res.meta.changes ?? 0) === 0) {
     const existing = await c.env.DB.prepare(
-      `SELECT revoked_at FROM share_sessions WHERE id = ?`
+      `SELECT revoked_at FROM share_sessions WHERE id = ? AND owner_id = ?`
     )
-      .bind(sessionId)
+      .bind(sessionId, ownerId)
       .first<Pick<ShareSessionRow, 'revoked_at'>>();
 
     if (!existing) {
@@ -554,7 +553,7 @@ sessionsRouter.post('/sessions/:id/revoke', async (c) => {
   await appendAuditEvent(c.env.DB, {
     sessionId,
     eventType: 'SESSION_REVOKED',
-    actor: 'owner',
+    actor: ownerId,
     payload: { revokedAt: now },
   });
 
@@ -587,10 +586,7 @@ sessionsRouter.post('/sessions/:id/revoke', async (c) => {
  * Returns real share sessions from D1 with computed status (active / expired / revoked).
  */
 sessionsRouter.get('/sessions', async (c) => {
-  const ownerId = c.req.query('ownerId')?.trim();
-  if (!ownerId) {
-    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
-  }
+  const ownerId = c.get('authUid');
 
   const now = Date.now();
   const rows = await c.env.DB.prepare(
@@ -640,18 +636,18 @@ sessionsRouter.get('/sessions', async (c) => {
  */
 sessionsRouter.get('/sessions/:id/receipt', async (c) => {
   const sessionId = c.req.param('id');
-  const ownerId = c.req.query('ownerId')?.trim();
+  const ownerId = c.get('authUid');
 
   const row = await c.env.DB.prepare(
     `SELECT id, doc_id, owner_id, purpose, verifier_name, allowed_fields_json,
             max_views, views_used, expires_at, revoked_at, created_at
      FROM share_sessions
-     WHERE id = ?`
+     WHERE id = ? AND owner_id = ?`
   )
-    .bind(sessionId)
+    .bind(sessionId, ownerId)
     .first<Omit<ShareSessionRow, 'token_hash' | 'predicate_json'>>();
 
-  if (!row || (ownerId && row.owner_id !== ownerId)) {
+  if (!row) {
     return c.json({ error: 'SESSION_NOT_FOUND' }, 404);
   }
 
@@ -700,10 +696,10 @@ sessionsRouter.get('/sessions/:id/receipt', async (c) => {
  */
 sessionsRouter.get('/audit/trace', async (c) => {
   const code = (c.req.query('code') ?? '').trim().toUpperCase();
-  const ownerId = (c.req.query('ownerId') ?? '').trim();
+  const ownerId = c.get('authUid');
 
-  if (!code || !ownerId) {
-    return c.json({ found: false, error: 'CODE_AND_OWNER_REQUIRED' }, 400);
+  if (!code) {
+    return c.json({ found: false, error: 'CODE_REQUIRED' }, 400);
   }
 
   const rows = await c.env.DB.prepare(

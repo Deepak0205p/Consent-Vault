@@ -1,8 +1,10 @@
 import { Hono } from 'hono';
 import type { Env } from '../types';
 import { encryptVaultPayload, generateVaultKey } from '../crypto/vaultCrypto';
+import { requireFirebaseAuth, type AuthVariables } from '../middleware/auth';
 
-export const vaultRouter = new Hono<{ Bindings: Env }>();
+export const vaultRouter = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+vaultRouter.use('/vault/*', requireFirebaseAuth);
 
 const MAX_PAYLOAD_BYTES = 2 * 1024 * 1024; // 2 MB free-tier D1-safe cap
 
@@ -24,10 +26,7 @@ interface VaultDocRow {
  * Returns real document metadata from D1 (never leaks raw private keys or ciphertext).
  */
 vaultRouter.get('/vault/documents', async (c) => {
-  const ownerId = c.req.query('ownerId')?.trim();
-  if (!ownerId) {
-    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
-  }
+  const ownerId = c.get('authUid');
 
   const rows = await c.env.DB.prepare(
     `SELECT id, owner_id, doc_type, title, aad, sd_jwt, created_at
@@ -75,9 +74,9 @@ vaultRouter.post('/vault/documents', async (c) => {
     return c.json({ error: 'INVALID_JSON' }, 400);
   }
 
-  const ownerId = body.ownerId?.trim();
+  const ownerId = c.get('authUid');
   const title = body.title?.trim();
-  if (!ownerId || !title) {
+  if (!title) {
     return c.json({ error: 'MISSING_FIELDS' }, 400);
   }
 
@@ -141,10 +140,7 @@ vaultRouter.post('/vault/documents', async (c) => {
  */
 vaultRouter.get('/vault/documents/:id', async (c) => {
   const docId = c.req.param('id');
-  const ownerId = c.req.query('ownerId')?.trim();
-  if (!ownerId) {
-    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
-  }
+  const ownerId = c.get('authUid');
 
   const row = await c.env.DB.prepare(
     `SELECT id, owner_id, doc_type, title, aad, sd_jwt, issuer_jwk_json, created_at
@@ -177,10 +173,7 @@ vaultRouter.get('/vault/documents/:id', async (c) => {
  */
 vaultRouter.delete('/vault/documents/:id', async (c) => {
   const docId = c.req.param('id');
-  const ownerId = c.req.query('ownerId')?.trim();
-  if (!ownerId) {
-    return c.json({ error: 'OWNER_ID_REQUIRED' }, 400);
-  }
+  const ownerId = c.get('authUid');
 
   const existing = await c.env.DB.prepare(
     `SELECT id FROM vault_documents WHERE id = ? AND owner_id = ?`

@@ -7,8 +7,9 @@ import {
   verifySelectivePresentation,
 } from '../crypto/sdJwt';
 import { encryptVaultPayload, generateVaultKey } from '../crypto/vaultCrypto';
+import { requireFirebaseAuth, type AuthVariables } from '../middleware/auth';
 
-export const issuerRouter = new Hono<{ Bindings: Env }>();
+export const issuerRouter = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
 
 export const DEMO_CREDENTIAL_CLAIMS = {
   fullName: 'Deepak Singh Patel',
@@ -37,7 +38,7 @@ interface IssuerSignBody {
  * Signs user-entered fields (RFC 9901 SD-JWT Ed25519 pattern with decoy digests)
  * and stores the encrypted record in D1 via AES-256-GCM + AAD binding (`v1|docId|ownerId`).
  */
-issuerRouter.post('/issuer/sign', async (c) => {
+issuerRouter.post('/issuer/sign', requireFirebaseAuth, async (c) => {
   let body: IssuerSignBody = {};
   try {
     body = await c.req.json();
@@ -45,7 +46,7 @@ issuerRouter.post('/issuer/sign', async (c) => {
     body = {};
   }
 
-  const ownerId = body.ownerId?.trim() || 'demo-deepak-rgpv';
+  const ownerId = c.get('authUid');
   const minScaled =
     typeof body.cgpaMinScaled === 'number' && Number.isInteger(body.cgpaMinScaled)
       ? body.cgpaMinScaled

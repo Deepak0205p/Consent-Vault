@@ -2,6 +2,7 @@ export interface Env {
   DB: D1Database;
   SESSION_ROOM: DurableObjectNamespace;
   GEMINI_API_KEY?: string;
+  FIREBASE_PROJECT_ID?: string;
 }
 
 export type PurposeType = 'internship' | 'pg_room' | 'hackathon' | 'custom';

@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import type { Env } from '../types';
+import { requireFirebaseAuth, type AuthVariables } from '../middleware/auth';
 
-export const ocrRouter = new Hono<{ Bindings: Env }>();
+export const ocrRouter = new Hono<{ Bindings: Env; Variables: AuthVariables }>();
+ocrRouter.use('/ocr/*', requireFirebaseAuth);
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
