@@ -1,77 +1,210 @@
-# ConsentVault — Share Proof, Not Permanent PDFs
+# ConsentVault
 
-![Problem Statement](https://img.shields.io/badge/Problem-HLT--FIN--40-amber)
-![Track](https://img.shields.io/badge/Track-FinTech%20%26%20DPI-blue)
-![Event](https://img.shields.io/badge/Event-HyperLearningTech%20Winter%20Hackathon%20'26-111827)
-![Team](https://img.shields.io/badge/Team-Amber%20Flow-orange)
+Purpose-limited document verification for Indian students and applicants. Share proof of specific claims over expiring, view-capped links instead of forwarding raw PDFs and unstripped QR codes.
 
-- **Problem Statement:** `HLT-FIN-40 — Purpose-Limited Document Verification` (FinTech & DPI)
+- **Problem Statement:** `HLT-FIN-40` — Purpose-Limited Document Verification (FinTech & DPI Track)
 - **Event:** HyperLearningTech Winter Hackathon '26 (26–27 Dec 2026)
-- **Team:** Amber Flow
-- **Team Leader:** Deepak Singh Patel
-- **Reg ID:** `HLT-W26-HDY4F`
+- **Team:** Amber Flow — Deepak Singh Patel (`SOIT, RGPV Bhopal`), Reg ID `HLT-W26-HDY4F`
+- **Live Web:** https://consentvault-web.d8319726767.workers.dev
+- **Live API:** https://consentvault-api.d8319726767.workers.dev
 - **Repository:** https://github.com/Deepak0205p/Consent-Vault
-- **Live App (Web):** https://consentvault-web.d8319726767.workers.dev (Version `a094382e-f7fa-485f-b384-5f6596299d71`)
-- **Live API:** https://consentvault-api.d8319726767.workers.dev (Version `5b94533d-95e8-4551-baee-0fad7e25032d`)
-- **Environment & Secrets:** Backend secrets (`FIREBASE_PROJECT_ID`, `GEMINI_API_KEY`) configured via Wrangler Secrets on `consentvault-api`. Frontend `NEXT_PUBLIC_*` vars are kept in gitignored `apps/web/.env.local` for static export builds and synced via Wrangler.
-- **Demo Video:** Pending recording (optional backup)
+- **Demo Video:** Pending upload
 
 ---
 
-## 1. The Problem
+## Problem
 
-- Applicants keep forwarding full PDFs (marksheets, IDs) on WhatsApp and email with no visibility into who opened them and no way to withdraw access later.
-- Official DigiLocker has `78.87 Cr` registered users and `967+ Cr` issued documents, yet only `4,934` official Requesters — leaving small HR teams, startups, and PG landlords relying on raw PDFs.
-- Naive blurred photos still leak full details through embedded Indian ID QR codes.
+Applicants routinely forward full marksheets, IDs, and offer letters over WhatsApp and email with no visibility into who opens them and no way to revoke access after verification.
 
----
-
-## 2. Our Solution
-
-1. **Add & Sign** — Add a fictional demo document as Tier 1 (self-uploaded) or Tier 2 (demo-issuer signed).
-2. **Pick Purpose & Limits** — Select the verification purpose, expiry time, and maximum view cap.
-3. **Generate Hashed 256-bit Link / QR** — Create a high-entropy share link/QR; only `SHA-256(token)` is stored in the database.
-4. **Watermarked Neutral Summary Card** — The verifier opens the card with zero signup and sees only the approved fields/band.
-5. **Live WebSocket Alert & 1-Click `HTTP 403` Revoke** — The owner receives a live `VIEW_PING` alert and can revoke the session immediately; D1 is updated first, `REVOKE_NOW` is pushed over WebSocket, and every subsequent fetch returns `HTTP 403`.
+- Blurred screenshots do not remove data encoded in embedded QR codes.
+- Official DigiLocker requesters cover only a small fraction of real-world checks (small HR teams, startups, PG landlords, hackathons).
+- Under India's DPDP Act 2023 (penalties up to ₹250 Cr; Rule 3 deadline May 2027), collecting or retaining excess personal data creates compliance liability.
 
 ---
 
-## 3. Core Features & Architecture
+## Screenshots
 
-- **Salted `Ed25519` Selective Disclosure:** Follows the RFC 9901 SD-JWT pattern with a 128-bit per-field salt and a live 1-character tamper test.
-- **`0.5`-Step Disjoint CGPA Range Bands:** Uses scaled integers (`scale = 10`, e.g., `80..84` for `8.0–8.4`), never raw floats. Partial boundary overlaps conservatively return `INCONCLUSIVE / Needs Owner Approval`. No zk-SNARK claims.
-- **Purpose Over-Sharing Firewall:** Automatically trims excess fields that are not needed for the selected purpose (for example, removing CGPA on a PG Room check).
-- **Bot-Safe Link Routing:** `GET /v/:token` and `GET /api/v/:token/meta` are read-only and burn `0` views (safe for WhatsApp/link-preview bots). Only `POST /api/v/:token/claim` increments `views_used` atomically.
-- **Anti-Leak Headers & Screen Deterrence:**
-  - Response headers on verifier/claim routes: `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: frame-ancestors 'none'`.
-  - Dynamic watermark overlay and privacy curtain triggered on `visibilitychange` / `blur`.
-- **SHA-256 Hash-Chained Audit Log & Consent Receipt:** Tamper-evident hash chain with an exportable DPDP Rule 3-aligned Consent Receipt.
+Captured from the live hosted Cloudflare Workers deployment using fictional demo records only.
 
----
+| Desktop Dashboard (Populated Vault) | Mobile Dashboard (`390×844`) |
+| :---: | :---: |
+| ![ConsentVault Desktop Dashboard](docs/screenshots/dashboard-desktop.png) | ![ConsentVault Mobile Dashboard](docs/screenshots/dashboard-mobile.png) |
 
-## 4. Tech Stack 
+| Dedicated Document Viewer (`/document?addr=...`) | Public Verifier (`/v/?token=...`, Mobile) |
+| :---: | :---: |
+| ![Dedicated Document Viewer](docs/screenshots/document-desktop.png) | ![Public Verifier Mobile](docs/screenshots/verifier-mobile.png) |
 
-- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS on Cloudflare Workers (`@opennextjs/cloudflare` / `vinext`), mobile-first `390px` verifier view, client-side `qrcode`
-- **Backend API:** TypeScript + `Hono` on Cloudflare Workers
-- **Real-Time WebSockets:** SQLite-backed Cloudflare Durable Objects (hibernatable WebSockets for `VIEW_PING` and `REVOKE_NOW`)
-- **Database:** Cloudflare D1 (SQLite, indexed on `token_hash` and `session_id`)
-- **Cryptography:** Built-in Web Crypto API (`Ed25519`, `AES-256-GCM`, `SHA-256`)
-- **Optional OCR Pre-fill:** Direct REST call to `gemini-3.5-flash-lite` (`thinking_level: "minimal"`, fictional demo documents only, instant manual fallback)
-- **CLI & Tests:** `wrangler` + `vitest`
+| Client-Side QR Leak X-Ray (`/qr-xray`) | Sign In (`/login`) |
+| :---: | :---: |
+| ![QR Leak X-Ray](docs/screenshots/qr-xray-desktop.png) | ![Login Screen](docs/screenshots/login-desktop.png) |
 
 ---
 
-## 5. Demo Safety & Known Limitations
+## Architecture
 
-- **Fictional demo identity only:** Uses `Deepak Singh Patel (SOIT, RGPV Bhopal · Amber Flow)`. Zero real Aadhaar/PAN numbers or personal IDs are used or stored.
-- **No physical camera/OS screenshot blocking:** Browser-based apps cannot block phone cameras or OS screenshots. Dynamic watermarks and privacy curtains provide deterrence and traceability, not 100% prevention.
-- **Simulated Tier 2 issuers:** Tier 2 issuers are simulated in our Demo Issuer Studio. No live DigiLocker or Government API integration is claimed.
-- **Regulatory positioning:** ConsentVault is positioned as a **DPDP Rule 3-aligned** sharing vault — not a DPB-registered Consent Manager.
-- **Band precision trade-off:** `0.5`-step disjoint range bands intentionally trade exact precision for privacy.
+Runs on the Cloudflare Free Tier (Workers, D1 SQLite, SQLite-backed Durable Objects) with Firebase Authentication and optional Gemini Flash-Lite OCR.
+
+```mermaid
+flowchart LR
+  subgraph Web["apps/web (Cloudflare Workers Static Export)"]
+    UI["Next.js 15 App Router + Tailwind v4<br/>Semi-Glass Tokens · Pure-Black Dark Mode<br/>19 Desktop / 18 Mobile Components"]
+    QR["Client-side jsQR & pdfjs-dist Canvas"]
+  end
+
+  subgraph API["apps/api (Cloudflare Worker · Hono)"]
+    AUTH["Firebase RS256 ID Token Middleware"]
+    CRYPTO["Web Crypto API<br/>Ed25519 SD-JWT · AES-256-GCM + AAD · SHA-256"]
+    FW["Purpose Over-Sharing Firewall"]
+  end
+
+  subgraph Data["Cloudflare Storage & Real-Time"]
+    D1["D1 SQLite (consentvault-db)<br/>vault_accounts · vault_documents<br/>share_sessions · audit_events · chain_head"]
+    DO["Durable Object: SessionRoom<br/>Hibernatable WebSockets (REVOKE_NOW / VIEW_PING)"]
+  end
+
+  OCR["Gemini 3.5 Flash-Lite OCR<br/>(Optional REST pre-fill)"]
+
+  UI -->|"Bearer Token / HTTPS"| AUTH
+  AUTH --> CRYPTO
+  AUTH --> FW
+  CRYPTO --> D1
+  API --> DO
+  DO -->|"Live WebSocket"| UI
+  API -->|"POST /api/ocr/extract"| OCR
+```
 
 ---
 
-## 6. AI Tools Disclosure 
+## Repo Layout
 
-- AI coding and research assistants are used during development (the exact list of tools will be finalised and recorded here before submission freeze).
-- Optional `gemini-3.5-flash-lite` pre-fill is used **only** on fictional demo documents, and always requires owner confirmation before signing or sharing. An instant manual fallback is available.
+```text
+apps/
+  api/                  Hono Worker, D1 schema, Durable Object, Vitest suite
+  web/                  Next.js 15 static export, Desktop/Mobile views, Playwright tests
+docs/
+  screenshots/          Live hosted UI captures referenced in this README
+README.md
+```
+
+---
+
+## Key Features & Security Model
+
+- **Authentication:** Firebase Auth with email verification gate and server-side RS256 ID token verification (`requireFirebaseAuth`). Unauthenticated calls to private routes return `HTTP 401`.
+- **Random Per-Account / Per-Document Addressing:** Each account receives a CSPRNG `account_address` (`vault_accounts`) and each document receives a `doc_address` (`vault_documents`). The dedicated viewer `/document?addr=<account>.<doc>` verifies ownership server-side (`401`/`403`/`404`).
+- **Selective Disclosure (`Ed25519` SD-JWT):** RFC 9901 pattern with per-field 128-bit salts and a tamper-test endpoint (`POST /api/v/:token/tamper-test`).
+- **Encrypted Storage:** Document payloads are encrypted with `AES-256-GCM` using a 96-bit nonce and AAD before writing to D1.
+- **`0.5`-Step Range Bands:** Scaled integer comparisons (`scale = 10`) returning `PASS`, `FAIL`, or `INCONCLUSIVE` for boundary overlaps.
+- **Purpose Over-Sharing Firewall:** Deterministic allowlist evaluation trims unnecessary fields based on the selected verification purpose (`internship`, `pg_room`, `hackathon`, `custom`).
+- **Dedicated Viewer & Custom PDF Canvas:** Minimal sidebar (`Original` / `CV-Digital` + `"Self uploaded and verified by owner"` footer) with a `pdfjs-dist` canvas renderer and categorized Indian student `CV-Digital` templates (ID card, marksheet, transfer certificate, experience certificate, bonafide, degree, admit card, fee/scholarship, achievement, and general fallback).
+- **OCR Pre-fill & QR Leak X-Ray:** `POST /api/ocr/extract` extracts structured fields from images and PDFs with instant manual fallback. `/qr-xray` runs 100% locally in the browser using `jsqr` to inspect and strip embedded QR payloads.
+- **Bot-Safe Public Verifier (`/v/`):** `GET /api/v/:token/meta` burns `0` views (safe for WhatsApp link-preview bots). Only `POST /api/v/:token/claim` increments `views_used` atomically. Includes anti-leak headers (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Options: nosniff`, `CSP: frame-ancestors 'none'`), diagonal `CV-XXXXXX` watermark, visibility/blur privacy curtain, and live WebSocket revocation (`REVOKE_NOW` → `HTTP 403`).
+- **Audit Chain & DPDP Rule 3 Receipt:** Hash-chained `audit_events` table verified via `GET /api/audit/verify`, watermark leak tracer (`GET /api/audit/trace`), atomic panic revoke (`POST /api/sessions/revoke-all`), and printable Consent Receipt modal.
+
+---
+
+## API Endpoints
+
+### Public Routes
+
+| Method | Path | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Service and D1 connectivity check |
+| `POST` | `/api/firewall/check` | Evaluate requested fields against purpose allowlist |
+| `GET` | `/api/v/:token/meta` | Bot-safe session metadata (burns `0` views) |
+| `POST` | `/api/v/:token/claim` | Atomically claim a view and return disclosed proof |
+| `POST` | `/api/v/:token/request-approval` | Request one-time owner approval on `INCONCLUSIVE` checks |
+| `POST` | `/api/v/:token/tamper-test` | Verify SD-JWT digest mismatch detection |
+| `GET` | `/api/audit/verify` | Verify SHA-256 hash chain integrity |
+| `GET` | `/ws/sessions/:id` | WebSocket channel for live verifier updates / `REVOKE_NOW` |
+| `GET` | `/ws/owner/:ownerId` | WebSocket channel for live owner `VIEW_PING` alerts |
+
+### Authenticated Routes (`Authorization: Bearer <Firebase ID Token>`)
+
+| Method | Path | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/vault/documents` | List owner's encrypted documents |
+| `POST` | `/api/vault/documents` | Encrypt and store a document in D1 |
+| `GET` / `DELETE` | `/api/vault/documents/:id` | Read or delete a document by ID |
+| `GET` / `DELETE` | `/api/vault/by-address/:address` | Owner-only read/delete by random viewer address |
+| `POST` | `/api/issuer/sign` | Sign a fictional demo claim card (`Ed25519` SD-JWT) |
+| `POST` | `/api/ocr/extract` | Extract structured fields from an image or PDF |
+| `GET` / `POST` | `/api/sessions` | List or create expiring share sessions |
+| `POST` | `/api/sessions/:id/revoke` | Revoke a single share session |
+| `POST` | `/api/sessions/revoke-all` | Atomically revoke all active sessions for the owner |
+| `POST` | `/api/sessions/:id/respond-approval` | Approve or deny a pending one-time field request |
+| `GET` | `/api/sessions/:id/receipt` | Fetch DPDP Rule 3-aligned Consent Receipt payload |
+| `GET` | `/api/audit/trace?code=CV-XXXXXX` | Resolve a watermark code to its session trail |
+
+---
+
+## Local Setup & Environment Variables
+
+### Backend (`apps/api`)
+
+```bash
+cd apps/api
+npm install
+npm run d1:init:local
+npm run typecheck
+npm test
+npm run dev
+```
+
+Configure Wrangler secrets (never commit values):
+
+```bash
+npx wrangler secret put FIREBASE_PROJECT_ID
+npx wrangler secret put GEMINI_API_KEY
+```
+
+Deploy:
+
+```bash
+npx wrangler deploy
+```
+
+### Frontend (`apps/web`)
+
+```bash
+cd apps/web
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Required build-time variables in `apps/web/.env.local` (and in Cloudflare Dashboard → Builds → Build variables for Git builds, because `output: "export"` bakes `NEXT_PUBLIC_*` at build time):
+
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` (optional)
+- `NEXT_PUBLIC_API_URL`
+
+Build & deploy:
+
+```bash
+npm run build
+npx wrangler deploy --assets=out --name=consentvault-web --compatibility-date=2025-05-01
+```
+
+---
+
+## Known Limitations
+
+- **SD-JWT, not zk-SNARKs:** Range checks use scaled integer bands (`0.5` step) and salted `Ed25519` selective disclosure rather than zero-knowledge circuit proofs.
+- **No OS/physical camera blocking:** A browser app cannot prevent another phone camera from photographing a screen. Dynamic watermarks, privacy curtains, and the leak tracer provide deterrence and attribution.
+- **Not a DPB-registered Consent Manager:** Positioned as a DPDP Rule 3-aligned sharing vault (DPB registration carries a ₹2 Cr net worth requirement).
+- **Email verification links:** Uses Firebase Authentication's native email verification links rather than a custom 6-digit OTP service.
+- **Simulated issuers:** Tier 2 issuers are simulated locally; no live DigiLocker or government API integration is claimed.
+
+---
+
+## AI Tools Disclosure
+
+- AI coding assistants were used during development for scaffolding, refactoring, Playwright QA scripts, and documentation review.
+- `gemini-3.5-flash-lite` is used optionally via `POST /api/ocr/extract` to pre-fill visible fields from uploaded documents; owner confirmation is required before saving.
+- The demo screenshots in `docs/screenshots/` use generated fictional non-government documents only.
